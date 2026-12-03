@@ -169,8 +169,11 @@ estimates = DataFrame(
     Estimate = [tau_did.estimate, tau_sc.estimate, tau_sdid.estimate, tasc_att],
 )
 
+@printf("TASC converged: %s after %d iterations\n", string(tasc_model.converged), tasc_model.iterations)
 DataFrames.transform(estimates, :Estimate => ByRow(x -> round(x, digits = 2)) => :EstimateRounded)
 ```
+
+TASC reached its limit of 200 iterations at tolerance 0.001. Its estimate was −17.11 packs. At 2,000 and 10,000 iterations the estimate was −17.12 to two decimals, and both fits again reached their limits.
 
 The estimates are all negative: California's observed cigarette sales fell below the estimated no-Proposition-99 counterfactual. The methods differ because they impose different restrictions on the untreated path. DiD compares average changes. Synthetic control chooses donor weights. Synthetic DiD adds time weights. TASC uses a low-rank state-space model and updates the latent state with post-treatment donor observations.
 

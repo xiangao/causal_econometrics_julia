@@ -74,9 +74,9 @@ JULIA_PROJECT=. quarto render
 # Single chapter (updates that chapter and the nav in _book/)
 JULIA_PROJECT=. quarto render nonparametric.qmd --to html
 
-# Publish to GitHub Pages (after render)
-quarto publish gh-pages --no-render --no-prompt
 ```
+
+The Pages workflow deploys the committed `_book/` whenever a change reaches `master`. Include the rendered book and updated `_freeze/` files with the source commit.
 
 > **Important**: When adding a new chapter, run `quarto render` (full project)
 > before publishing so all chapters pick up the updated sidebar navigation.

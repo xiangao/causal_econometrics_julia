@@ -103,7 +103,7 @@ nhefs = nhefs[.!isnan.(nhefs.wt82_71), :]
 ```
 
 Of the 1,566 complete cases, 403 quit. Quitters gained 4.53 kg on average and
-continuing smokers 1.98 kg, a naive difference of 2.55 kg. But quitters and
+continuing smokers 1.98 kg, a naive difference of 2.54 kg. But quitters and
 continuers differ on many baseline characteristics. We adjust for the standard
 set by OLS --- sex, age, race, education, smoking intensity, years smoked,
 exercise, activity and baseline weight --- and print the first three
@@ -144,7 +144,7 @@ DataFrame(term = ct.rownms[1:3], estimate = round.(ct.cols[1][1:3], digits = 3),
 ```
 
 The adjusted estimate is 3.381 kg with a standard error of 0.441, larger than
-the naive 2.55 kg. Adjustment moved the answer away from zero, not toward it.
+the naive 2.54 kg. Adjustment moved the answer away from zero, not toward it.
 But the identification assumption requires that we have controlled for *all*
 relevant confounders. What if we missed one — say, a propensity to gain
 weight that also correlates with quitting decisions? Sensitivity analysis
@@ -443,7 +443,7 @@ function rosenbaum_pvalue(diffs, gamma)
     T_obs = sum(ranks[d .> 0])
     mu    = p_pos * sum(ranks)
     v     = p_pos * (1 - p_pos) * sum(ranks .^ 2)
-    1 - cdf(Normal(), (T_obs - mu) / sqrt(v))
+    ccdf(Normal(), (T_obs - mu) / sqrt(v))
 end
 
 gammas = 1.0:0.25:4.0

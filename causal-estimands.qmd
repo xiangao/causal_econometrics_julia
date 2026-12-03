@@ -95,7 +95,7 @@ if everyone were treated with the mean outcome if nobody were treated.
 #| cache: true
 
 ate_true = mean(Y1 .- Y0)
-@printf("ATE (population mean of Y1 - Y0) = %.3f\n", ate_true)
+@printf("Realized sample ATE = %.3f\n", ate_true)
 
 # What the integral over τ(X) should be: ∫(1 + 2x) dx on [0,1] = 1 + 1 = 2
 @printf("Theoretical ATE = ∫(1 + 2x)dx on [0,1] = 2.000\n")
@@ -162,12 +162,10 @@ late_true = mean(Y1[compliers] .- Y0[compliers])
 # Wald estimator from the data alone
 wald = (mean(Y[Z .== 1]) - mean(Y[Z .== 0])) /
        (mean(D[Z .== 1]) - mean(D[Z .== 0]))
-@printf("Wald IV estimate (should match LATE): %.3f\n", wald)
+@printf("Sample Wald IV estimate: %.3f\n", wald)
 ```
 
-With heterogeneous effects, IV averages over the people moved by the
-instrument. In this example the Wald estimate matches the complier mean
-because $Z$ changes treatment only for that group.
+The population Wald ratio identifies the complier mean under this design. In these 20,000 simulated rows the Wald estimate and realized complier mean both round to 2.004. The realized sample ATE is 2.002 and the population ATE is exactly 2.
 
 ### CATE — conditional average treatment effect
 

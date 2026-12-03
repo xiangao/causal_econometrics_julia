@@ -126,6 +126,7 @@ div.csl-indent {
   }
 }</script>
 <script>
+window.MathJax = { tex: { processEscapes: true } };
 try {
   if (window.localStorage) {
     window.localStorage.setItem("quarto-reader-mode", "false");
@@ -137,7 +138,7 @@ try {
 <script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -566,7 +567,7 @@ Mean weight gain (treated):   4.53 kg
 Mean weight gain (untreated): 1.98 kg</code></pre>
 </div>
 </div>
-<p>Of the 1,566 complete cases, 403 quit. Quitters gained 4.53 kg on average and continuing smokers 1.98 kg, a naive difference of 2.55 kg. But quitters and continuers differ on many baseline characteristics. We adjust for the standard set by OLS — sex, age, race, education, smoking intensity, years smoked, exercise, activity and baseline weight — and print the first three coefficients along with the treatment estimate. These are the nine covariates of the <a href="./smoking-cessation-graphs.html">smoking cessation</a> chapter with two differences in coding. Education enters as the five-category factor <code>education</code>, where that chapter used years of schooling, <code>school</code>, and the categorical variables enter as factors, not as numbers. So the estimates here are not directly comparable with the AIPW estimate of 3.29 kg there; part of any difference comes from the specification, not the estimator.</p>
+<p>Of the 1,566 complete cases, 403 quit. Quitters gained 4.53 kg on average and continuing smokers 1.98 kg, a naive difference of 2.54 kg. But quitters and continuers differ on many baseline characteristics. We adjust for the standard set by OLS — sex, age, race, education, smoking intensity, years smoked, exercise, activity and baseline weight — and print the first three coefficients along with the treatment estimate. These are the nine covariates of the <a href="./smoking-cessation-graphs.html">smoking cessation</a> chapter with two differences in coding. Education enters as the five-category factor <code>education</code>, where that chapter used years of schooling, <code>school</code>, and the categorical variables enter as factors, not as numbers. So the estimates here are not directly comparable with the AIPW estimate of 3.29 kg there; part of any difference comes from the specification, not the estimator.</p>
 <div id="cell-ols" class="cell" data-cache="true" data-execution_count="1">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -649,7 +650,7 @@ Mean weight gain (untreated): 1.98 kg</code></pre>
 Adjusted ACE estimate: 3.381 kg  (SE = 0.441)</code></pre>
 </div>
 </div>
-<p>The adjusted estimate is 3.381 kg with a standard error of 0.441, larger than the naive 2.55 kg. Adjustment moved the answer away from zero, not toward it. But the identification assumption requires that we have controlled for <em>all</em> relevant confounders. What if we missed one — say, a propensity to gain weight that also correlates with quitting decisions? Sensitivity analysis addresses this directly.</p>
+<p>The adjusted estimate is 3.381 kg with a standard error of 0.441, larger than the naive 2.54 kg. Adjustment moved the answer away from zero, not toward it. But the identification assumption requires that we have controlled for <em>all</em> relevant confounders. What if we missed one — say, a propensity to gain weight that also correlates with quitting decisions? Sensitivity analysis addresses this directly.</p>
 </section>
 <section id="cinelli-hazlett-ovb-bounds" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="cinelli-hazlett-ovb-bounds"><span class="header-section-number">5.2</span> Cinelli-Hazlett OVB bounds</h2>
@@ -964,7 +965,7 @@ E-value (confidence limit): 1.53</code></pre>
 <span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a>    T_obs <span class="op">=</span> <span class="fu">sum</span>(ranks[d <span class="op">.&gt;</span> <span class="fl">0</span>])</span>
 <span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>    mu    <span class="op">=</span> p_pos <span class="op">*</span> <span class="fu">sum</span>(ranks)</span>
 <span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a>    v     <span class="op">=</span> p_pos <span class="op">*</span> (<span class="fl">1</span> <span class="op">-</span> p_pos) <span class="op">*</span> <span class="fu">sum</span>(ranks <span class="op">.^</span> <span class="fl">2</span>)</span>
-<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>    <span class="fl">1</span> <span class="op">-</span> <span class="fu">cdf</span>(<span class="fu">Normal</span>(), (T_obs <span class="op">-</span> mu) <span class="op">/</span> <span class="fu">sqrt</span>(v))</span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ccdf</span>(<span class="fu">Normal</span>(), (T_obs <span class="op">-</span> mu) <span class="op">/</span> <span class="fu">sqrt</span>(v))</span>
 <span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
 <span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a>gammas <span class="op">=</span> <span class="fl">1.0</span><span class="op">:</span><span class="fl">0.25</span><span class="op">:</span><span class="fl">4.0</span></span>

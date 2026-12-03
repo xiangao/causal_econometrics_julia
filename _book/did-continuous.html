@@ -126,6 +126,7 @@ div.csl-indent {
   }
 }</script>
 <script>
+window.MathJax = { tex: { processEscapes: true } };
 try {
   if (window.localStorage) {
     window.localStorage.setItem("quarto-reader-mode", "false");
@@ -137,7 +138,7 @@ try {
 <script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -557,7 +558,7 @@ window.Quarto = {
 <p>There are many cohort-period slopes, so we aggregate them. Let <span class="math inline">\(e\)</span> be the exposure time, the number of periods since entry, and let <span class="math inline">\(N_g\)</span> be the number of units in cohort <span class="math inline">\(g\)</span>. Let <span class="math inline">\(\hat{\boldsymbol\delta}_{gs}\)</span> be the TWFE estimate of <span class="math inline">\(\boldsymbol\delta_{gs}\)</span>. The estimated effect at exposure <span class="math inline">\(e\)</span>, written <span class="math inline">\(\hat{\boldsymbol\tau}_{e}\)</span>, averages over the cohorts observed that long, with weights proportional to cohort size:</p>
 <p><span id="eq-dc-agg"><span class="math display">\[\hat{\boldsymbol\tau}_{e} = \sum_{g=q}^{T-e} \frac{N_g}{N_q + \dots + N_{T-e}}\, \hat{\boldsymbol\delta}_{g,g+e}. \tag{14.13}\]</span></span></p>
 <p>The overall effect weights every cohort-period slope by <span class="math inline">\(N_g\)</span>. In a balanced panel it is the average slope over all treated unit-periods.</p>
-<p>Pre-trends can be tested in two ways. A lead is a dummy <span class="math inline">\(D_{ig}\, fs_t\)</span> for a period <span class="math inline">\(s\)</span> before cohort <span class="math inline">\(g\)</span> enters. The first test fits TWFE on the untreated observations only, the unit-periods with <span class="math inline">\(\mathbf W_{it} = \mathbf 0\)</span>, with leads for <span class="math inline">\(s \le g - 2\)</span>, so that the period just before entry is the base. It then tests whether the leads are zero. The second test adds the same leads to <a href="#eq-dc-reg" class="quarto-xref">Equation&nbsp;<span>14.12</span></a>. With a binary treatment the two give identical estimates. With a dose they differ. Both tests check parallel trends. Neither checks limited selection. When the leads show a trend, Wooldridge adds cohort-specific linear trends to <a href="#eq-dc-reg" class="quarto-xref">Equation&nbsp;<span>14.12</span></a>. For each cohort <span class="math inline">\(g\)</span>, the regressor <span class="math inline">\(D_{ig} \cdot t\)</span> is a linear time trend for that cohort only. The assumption then becomes that each cohort’s gap from the never-treated units would have kept growing along the same line after entry.</p>
+<p>Pre-trends can be tested in two ways. A lead is a dummy <span class="math inline">\(D_{ig}\, fs_t\)</span> for a period <span class="math inline">\(s\)</span> before cohort <span class="math inline">\(g\)</span> enters. The first test fits TWFE on the untreated observations only, the unit-periods with <span class="math inline">\(\mathbf W_{it} = \mathbf 0\)</span>, with leads for <span class="math inline">\(s \le g - 2\)</span>, so that the period just before entry is the base. It then tests whether the leads are zero. The second test adds the same leads to <a href="#eq-dc-reg" class="quarto-xref">Equation&nbsp;<span>14.12</span></a>. With a binary treatment the two give identical estimates. With a dose they differ. Both tests assess differences in observed pre-entry trends. The post-entry untreated trend and limited selection require separate assumptions. When the leads show a trend, Wooldridge adds cohort-specific linear trends to <a href="#eq-dc-reg" class="quarto-xref">Equation&nbsp;<span>14.12</span></a>. For each cohort <span class="math inline">\(g\)</span>, the regressor <span class="math inline">\(D_{ig} \cdot t\)</span> is a linear time trend for that cohort only. The assumption then becomes that each cohort’s gap from the never-treated units would have kept growing along the same line after entry.</p>
 </section>
 <section id="wooldridges-regression-and-the-cgbs-estimator" class="level2" data-number="14.3">
 <h2 data-number="14.3" class="anchored" data-anchor-id="wooldridges-regression-and-the-cgbs-estimator"><span class="header-section-number">14.3</span> Wooldridge’s regression and the CGBS estimator</h2>
@@ -949,7 +950,7 @@ window.Quarto = {
 <p>Weighted pre-treatment estimates from the untreated observations, with 95% intervals. The year before entry is the base.</p>
 </div>
 </div>
-<p>The leads fall almost linearly as we go back in time. Twenty years before entry, counties that later got a Walmart had retail employment about 19 log points lower, relative to the year before entry, than the never-treated counties. Retail employment was growing faster in these counties long before any store opened. Parallel trends fails, so Wooldridge also reports estimates with the cohort-specific linear trends.</p>
+<p>The leads fall almost linearly as we go back in time. Twenty years before entry, counties that later got a Walmart had retail employment about 19 log points lower, relative to the year before entry, than the never-treated counties. Retail employment was growing faster in these counties long before any store opened. This pre-entry difference weakens the case for extrapolating common untreated trends after entry. Wooldridge also reports estimates with cohort-specific linear trends.</p>
 <div id="9871f255" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1125,7 +1126,7 @@ window.Quarto = {
 <section id="summary" class="level2" data-number="14.5">
 <h2 data-number="14.5" class="anchored" data-anchor-id="summary"><span class="header-section-number">14.5</span> Summary</h2>
 <p>Wooldridge’s method is ETWFE with the treatment indicator replaced by the dose. The regression in <a href="#eq-dc-reg" class="quarto-xref">Equation&nbsp;<span>14.12</span></a> interacts cohort, year and dose. Each interaction has its own slope <span class="math inline">\(\boldsymbol\delta_{gs}\)</span>, the average effect of one more unit of dose for cohort <span class="math inline">\(g\)</span> in year <span class="math inline">\(s\)</span>, and the slopes are averaged by exposure time. Covariates, cohort trends, exit and unbalanced panels enter as extra terms in the same regression.</p>
-<p>Two assumptions identify the slopes. Parallel trends lets us compare each cohort’s change with the change of the untreated units, and the pre-trend tests check it. Strong parallel trends, which Wooldridge’s limited selection extends to staggered adoption, says the dose a unit ends up with tells us nothing about its average gain. It makes comparisons across doses causal, and no test in the data checks it. In the Walmart data parallel trends fails, so we add cohort trends, and the overall effect of one more store falls from 3.9% to 1.6%.</p>
+<p>Two assumptions identify the slopes. Parallel trends lets us compare each cohort’s change with the change of the untreated units. The leads describe observed changes before entry. Strong parallel trends, which Wooldridge’s limited selection extends to staggered adoption, says the dose a unit ends up with tells us nothing about its average gain. It makes comparisons across doses causal, and no test in the data checks it. In the Walmart data, allowing for different cohort trends changes the estimated effect of one more store from 3.9% to 1.6%.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">

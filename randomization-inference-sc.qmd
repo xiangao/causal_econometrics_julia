@@ -284,21 +284,21 @@ outside    = (ca_obs[(T0 + 1):end] .< tasc_lower[(T0 + 1):end]) .|
         sum(outside), length(outside))
 ```
 
-The count is not a predictive check. The band covers the latent signal only, so
+The band uses the 200-iteration TASC fit, which reached its iteration limit. The count is not a predictive check. The band covers the latent signal only, so
 even with no treatment effect, observed outcomes would fall outside it more
 often than one year in twenty.
 
 ```{julia}
 #| label: combined-plot
 #| cache: true
-#| fig-cap: "California's observed path (black) with the TASC latent-signal band (green), classical SC counterfactual (blue), and placebo gap envelope (grey)."
+#| fig-cap: "California's observed path (black) with the TASC latent-signal band (green), classical SC counterfactual (blue), and each placebo state’s synthetic control shifted to California’s level in 1988 (grey)."
 
-# Convert placebo gaps to counterfactual paths for visualisation
+# Align each placebo synthetic control to California in the last pre-treatment year
 fig = Figure(size = (820, 420), fontsize = 13)
 ax  = Axis(fig[1, 1], xlabel = "Year", ylabel = "Packs per capita",
            title = "Placebo cloud vs TASC latent-signal band")
 
-# Placebo counterfactuals (treated outcome minus gap, mapped to California's level)
+# Shift the level of each donor-state counterfactual
 for i in 1:N0
     cf = placebo_cfacts[i, :] .+ (ca_obs[T0] - placebo_cfacts[i, T0])
     lines!(ax, years, cf, color = (:grey, 0.20), linewidth = 1)

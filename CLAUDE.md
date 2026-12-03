@@ -13,7 +13,7 @@
 
 - **Render full book**: `JULIA_PROJECT=. quarto render`
 - **Render one chapter**: `JULIA_PROJECT=. quarto render nonparametric.qmd --to html`
-- **Publish**: `quarto publish gh-pages --no-render --no-prompt`
+- **Publish**: push the rendered `_book/` and source to `master`. The Pages workflow deploys that commit.
 - **Force re-execute a chapter**: delete `_freeze/<chapter>/` then render
 - **Run package tests**: `cd ~/projects/software/<Package>.jl && julia --project -e 'using Pkg; Pkg.test()'`
 
@@ -58,9 +58,8 @@
 2. Add it to `_quarto.yml` in the right part.
 3. Render it: `JULIA_PROJECT=. quarto render <chapter>.qmd --to html`
 4. Run a full project render to update nav in all other chapters: `JULIA_PROJECT=. quarto render`
-5. Commit: `git add <chapter>.qmd _quarto.yml _freeze/<chapter>/ && git commit -m "..."`
-6. Push: `git push`
-7. Publish: `quarto publish gh-pages --no-render --no-prompt`
+5. Commit: `git add <chapter>.qmd _quarto.yml _freeze/<chapter>/ _book/ && git commit -m "..."`
+6. Push the commit to `master` and verify the Quarto Publish workflow.
 
 ## Custom packages (all at ~/projects/software/)
 

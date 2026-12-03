@@ -280,21 +280,12 @@ that distribution. Rank invariance does, but even then the difference of margina
 quantiles is the effect for the unit at rank $q$, and it is a quantile of the
 individual effects only if it rises with $q$.
 
-Its *average*, though, is not a separate quantity: because
-$\int_0^1 F^{-1}(\tau)\,d\tau = E[Y]$, averaging this curve over the whole unit
-interval returns exactly the ordinary difference-in-means DiD. On the nine-point
-grid used here the average is 0.531 against a difference-in-means DiD of 0.538, and
-the gap closes as the grid is refined (0.534 on a 199-point grid, 0.536 on a
-999-point grid) --- it is discretization, not a difference in estimand. So the
-honest summary is that the quantile-DiD curve adds nothing to what we already know
-about the *mean* contrast, which its own average reproduces, while it does add
-descriptive information about the *shape* of the change: here, larger differences
-at the top of the outcome distribution.
+The integral of an empirical inverse CDF equals the sample mean. Julia’s default `quantile` interpolates between the sorted observations. Its nine-point average gives a quantile DiD of 0.5309. Integrating the interpolants over the full interval gives 0.5368. Using the empirical step quantiles gives the difference in sample means exactly, 0.5383. The curve shows that the observed quantile changes are larger near the top.
 
 ```{julia}
 #| label: qte-plot
 #| cache: true
-#| fig-cap: "Difference-in-quantiles (a descriptive quantile-DiD), computed at each quantile. It identifies the QTE for the treated only under the additive quantile-change restriction in the text; it is a quantile of individual effects only under rank invariance and a monotone curve. Its average, by contrast, *is* the ordinary difference-in-means DiD -- averaging a quantile function returns a mean -- so the information the curve adds is its shape, not its level."
+#| fig-cap: "Difference-in-quantiles (a descriptive quantile-DiD), computed at each quantile. It identifies the QTE for the treated only under the additive quantile-change restriction in the text; it is a quantile of individual effects only under rank invariance and a monotone curve. The plotted points use interpolated sample quantiles."
 
 fig = Figure(size = (640, 360), fontsize = 13)
 ax  = Axis(fig[1, 1], xlabel = "Quantile τ", ylabel = "Difference-in-quantiles",

@@ -434,13 +434,13 @@ for fold in 1:nsplits
     train_idx = setdiff(1:n_samples, test_idx)
     
     # Fit outcome model l_0(X) = E(Y | X)
-    mach_l = machine(learner, W[train_idx, :], df.Y[train_idx])
+    mach_l = machine(learner, W[train_idx, :], Float64.(df.Y[train_idx]))
     MLJ.fit!(mach_l, verbosity=0)
     y_pred = MLJ.predict(mach_l, W[test_idx, :])
     W_res[test_idx] = df.Y[test_idx] .- y_pred
     
     # Fit treatment model m_0(X) = E(D | X)
-    mach_m = machine(learner, W[train_idx, :], df.A[train_idx])
+    mach_m = machine(learner, W[train_idx, :], Float64.(df.A[train_idx]))
     MLJ.fit!(mach_m, verbosity=0)
     a_pred = MLJ.predict(mach_m, W[test_idx, :])
     V_res[test_idx] = df.A[test_idx] .- a_pred
@@ -470,4 +470,4 @@ ci_ub = theta_hat + 1.96 * se_theta
 
 Flexible machine-learning nuisance models avoid having to guess a functional form, but a plug-in estimator built on them carries their regularisation bias into the average. Estimators based on the efficient influence function remove that bias to first order. AIPW, TMLE and DoubleML all do this. What remains is a product of the outcome-model error and the propensity-score error, so each nuisance needs to converge only faster than $n^{-1/4}$. Cross-fitting keeps the remaining empirical-process term small.
 
-In the simulation the population ATE is 0.2028. The plug-in gives 0.1759, with no standard error. Cross-fitted AIPW from `CausalEstimate.jl` gives 0.2072, TMLE 0.1775 and DoubleML 0.192 (0.032). The last targets a variance-weighted average of conditional effects, which equals the ATE only when the effect is constant.
+In the simulation the population ATE is 0.2028. The plug-in gives 0.1759, with no standard error. Cross-fitted AIPW from `CausalEstimate.jl` gives 0.2072, TMLE 0.1775 and DoubleML 0.1920 (SE 0.0321). The population target for this partially linear estimate is 0.2102. For $v(X)=e(X)(1-e(X))$ and conditional effect $\tau(X)$, the target is $E[v(X)\tau(X)]/E[v(X)]$. It equals the ATE when $v(X)$ and $\tau(X)$ have zero covariance.
