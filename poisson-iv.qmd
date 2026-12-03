@@ -394,7 +394,7 @@ function cf_fit(d)
     eta = fs.eta
     nd  = Normal()
     d = copy(d)
-    d.r2 = @. ifelse(d.y2 == 1, pdf(nd, eta) / cdf(nd, eta), -pdf(nd, eta) / (1 - cdf(nd, eta)))
+    d.r2 = @. ifelse(d.y2 == 1, exp(logpdf(nd, eta) - logcdf(nd, eta)), -exp(logpdf(nd, eta) - logccdf(nd, eta)))
     fepois(d, @formula(y1 ~ y2 + r2 + x + fe(id) + fe(time)))
 end
 b(m, v) = coef(m)[findfirst(==(v), coefnames(m))]
@@ -439,7 +439,7 @@ bysort id: egen mean_x = mean(x)
 * 2. Step 1: Probit First Stage on pooled data with Mundlak means
 probit y2 z x mean_z mean_x i.time
 predict double eta, xb
-gen double r2 = cond(y2 == 1, normalden(eta)/normal(eta), -normalden(eta)/(1 - normal(eta)))
+gen double r2 = cond(y2 == 1, exp(lnnormalden(eta) - lnnormal(eta)), -exp(lnnormalden(eta) - lnnormal(-eta)))
 
 * (Alternatively, for a Logit first stage: raw response residual)
 * logit y2 z x mean_z mean_x i.time
@@ -463,7 +463,7 @@ program define boot_poisson_cf, rclass
     * First stage
     quietly probit y2 z x mz_b mx_b i.time
     quietly predict double eta_b, xb
-    quietly gen double r2_b = cond(y2 == 1, normalden(eta_b)/normal(eta_b), -normalden(eta_b)/(1 - normal(eta_b)))
+    quietly gen double r2_b = cond(y2 == 1, exp(lnnormalden(eta_b) - lnnormal(eta_b)), -exp(lnnormalden(eta_b) - lnnormal(-eta_b)))
 
     * Second stage
     quietly ppmlhdfe y1 y2 r2_b x, absorb(new_id time)

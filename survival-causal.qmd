@@ -197,30 +197,20 @@ endpoint of each segment):
 #| label: rmst
 #| cache: true
 
-function rmst(times, survival, tau)
-    # Add time 0 and the truncation point, with appropriate S values
-    t_vec = [0.0; times; tau]
-    s_vec = [1.0; survival; survival[end]]
-    # Restrict to times ≤ tau
-    keep = t_vec .<= tau
-    t_use = t_vec[keep]
-    s_use = s_vec[keep]
-    # Add the tau endpoint, unless it's already the last element (t_vec was
-    # constructed with tau appended, so `keep` already retains it -- pushing
-    # again would duplicate it and create a zero-width trailing interval).
-    if t_use[end] != tau
-        push!(t_use, tau)
-        push!(s_use, s_use[end])
-    end
-    # Exact integral of the KM step function: width × left-height
-    sum(diff(t_use) .* s_use[1:end-1])
+function rmst(times, survival, tau, last_followup)
+    0 <= tau <= last_followup || throw(ArgumentError("horizon outside observed follow-up"))
+    before = times .< tau
+    widths = diff([0.0; times[before]; tau])
+    sum(widths .* [1.0; survival[before]])
 end
 
 τ = 5.0
-rmst_trt_unadj = rmst(t_trt, s_trt, τ)
-rmst_ctl_unadj = rmst(t_ctl, s_ctl, τ)
-rmst_trt_adj   = rmst(t_trt_w, s_trt_w, τ)
-rmst_ctl_adj   = rmst(t_ctl_w, s_ctl_w, τ)
+last_trt = maximum(df.time[df.trt .== 1])
+last_ctl = maximum(df.time[df.trt .== 0])
+rmst_trt_unadj = rmst(t_trt, s_trt, τ, last_trt)
+rmst_ctl_unadj = rmst(t_ctl, s_ctl, τ, last_ctl)
+rmst_trt_adj   = rmst(t_trt_w, s_trt_w, τ, last_trt)
+rmst_ctl_adj   = rmst(t_ctl_w, s_ctl_w, τ, last_ctl)
 
 @printf("Unadjusted RMST(τ=5):\n")
 @printf("  Treatment: %.3f years    Control: %.3f years    Diff: %.3f\n",

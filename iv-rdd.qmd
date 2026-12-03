@@ -731,12 +731,7 @@ combine(groupby(filter(:qob_minus_kw => q -> abs(q) < 4, vet), :qob_minus_kw, so
         :vet_wwko => mean => :vet_share)
 ```
 
-Within 2.6 quarters of the cutoff, veteran status does not jump: the estimate
-is $-0.010$ with a standard error of 0.021. The veteran share falls from 0.56
-two and a half quarters before the cutoff to 0.29 two and a half quarters after,
-but it falls steadily across those quarters, with no break at zero. The fuzzy
-estimate divides a noisy jump in home ownership by a jump in treatment that is
-indistinguishable from zero.
+Within 2.6 quarters of the cutoff, the estimated jump in veteran status is $-0.010$ (SE 0.021). The approximate 95% interval is $[-0.050, 0.030]$. Small jumps of either sign are consistent with the data, leaving the local IV ratio imprecise.
 
 2SLS finds a strong first stage because it fits one line on each side over 12
 quarters and reads the jump off where the two lines meet. The steep decline near
@@ -765,4 +760,4 @@ quarterly data no window is narrow enough to make the trend negligible.
 
 An instrument recovers an effect when the confounder is unobserved. It must move the treatment (relevance), reach the outcome only through the treatment (exclusion) and be as good as random. With heterogeneous effects and no defiers, the Wald ratio identifies the LATE, the effect on compliers. Adding covariates linearly keeps that interpretation only under the rich-covariates condition, that the instrument's conditional mean is linear in the covariates. A RESET test on the instrument checks it. Regression discontinuity replaces the instrument with a cutoff in a running variable and assumes continuity at the cutoff. Fuzzy RDD is IV at the cutoff.
 
-In the simulation, OLS gives 1.3571, and 2SLS gives 0.9999 against a true 1. With a nonlinear instrument propensity, the true LATE is 0.617 and the linear 2SLS converges to 0.55. The Senate incumbency effect is 7.4 percentage points. In the Korean War example, 2SLS gives 0.1702 (0.0459). The local `rdrobust` estimate, 2.37 (4.97), is uninformative, because veteran status does not jump at the cutoff within the local window. The 2SLS first stage comes from linear fits over 12 quarters.
+In the simulation, OLS gives 1.3571, and 2SLS gives 0.9999 against a true 1. With a nonlinear instrument propensity, the true LATE is 0.617 and the linear 2SLS converges to 0.55. The Senate incumbency effect is 7.4 percentage points. In the Korean War example, 2SLS gives 0.1702 (0.0459). The local `rdrobust` estimate, 2.37 (4.97), is uninformative, because the local first-stage estimate is close to zero and imprecise. The 2SLS first stage comes from linear fits over 12 quarters.

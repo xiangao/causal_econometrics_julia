@@ -13,7 +13,7 @@
 
 - **Render full book**: `JULIA_PROJECT=. quarto render`
 - **Render one chapter**: `JULIA_PROJECT=. quarto render nonparametric.qmd --to html`
-- **Publish**: `quarto publish gh-pages --no-render --no-prompt`
+- **Publish**: push the rendered `_book/` and source to `master`. The Pages workflow deploys that commit.
 - **Force re-execute a chapter**: delete `_freeze/<chapter>/` then render
 - **Run package tests**: `cd ~/projects/software/<Package>.jl && julia --project -e 'using Pkg; Pkg.test()'`
 
@@ -29,7 +29,7 @@
 | Identification | `causal-estimands.qmd` | ATE/ATT/LATE/CATE/QTE on one DGP |
 | Identification | `graphs-identification-estimation.qmd` | ADMGs, ID algorithm |
 | Identification | `smoking-cessation-graphs.qmd` | Applied NHEFS DAG workflow |
-| Identification | `sensitivity-analysis.qmd` | Cinelli-Hazlett RV, E-values, Rosenbaum bounds (inline) |
+| Identification | `sensitivity-analysis.qmd` | NHEFS: Cinelli-Hazlett RV + benchmarks, E-values, Rosenbaum bounds, marginal sensitivity model (ZSB + Dorn-Guo sharp bounds via QuantileRegressions.jl) |
 | Estimation | `estimation.qmd` | RA, IPW, AIPW, IPWRA |
 | Estimation | `matching.qmd` | NN matching, IPW, balance diagnostics, entropy balancing (inline Newton on convex dual) |
 | Estimation | `nonparametric.qmd` | TMLE, DoubleML, CausalEstimate.jl |
@@ -58,9 +58,8 @@
 2. Add it to `_quarto.yml` in the right part.
 3. Render it: `JULIA_PROJECT=. quarto render <chapter>.qmd --to html`
 4. Run a full project render to update nav in all other chapters: `JULIA_PROJECT=. quarto render`
-5. Commit: `git add <chapter>.qmd _quarto.yml _freeze/<chapter>/ && git commit -m "..."`
-6. Push: `git push`
-7. Publish: `quarto publish gh-pages --no-render --no-prompt`
+5. Commit: `git add <chapter>.qmd _quarto.yml _freeze/<chapter>/ _book/ && git commit -m "..."`
+6. Push the commit to `master` and verify the Quarto Publish workflow.
 
 ## Custom packages (all at ~/projects/software/)
 
@@ -534,3 +533,15 @@ A->B, A->X, B->X added. Latent chapter: Theorem 32 cited, Z ranges over Ne(X) mi
 Condition 1 is no longer called the RSL-D criterion. J2: a missing edge no longer "rules out" a
 causal relationship (X->M->Y). New bib key mokhtarian-2025-rcd. R1 clipping note ported to
 causal-estimands.
+
+## 2026-10-28: sensitivity-analysis re-ported from the R guide
+
+- Whole chapter re-ported (it had drifted to a simulated example); old copy in
+  `archive/pre_port_20261028/`. Prose identical to R except the sensemakr sentence and the
+  three bootstrap numbers (Julia RNG). All deterministic numbers match R exactly.
+- New section: marginal sensitivity model for IPW (Tan 2006; Zhao-Small-Bhattacharya 2019;
+  Dorn-Guo 2023). Sharp bounds by Dorn-Guo Lemma 1 = weighted linear quantile regression,
+  done as unweighted `QuantileRegressions.qreg_coef(w.*y, w.*G, τ, IP())` (check function is
+  positively homogeneous). New dep: QuantileRegressions. Chapter front matter sets
+  `julia: exeflags: ["--threads=6"]` for the bootstrap (Xoshiro(1000+b) per draw).
+- Point bounds agree with R to 5e-7. Validation scripts: `~/projects/books/_review6/msm_validation/`.

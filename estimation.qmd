@@ -41,9 +41,9 @@ Once the causal effect is identified, we need an estimator. This chapter covers 
 
 ## Experimental Data
 
-With experimental data the assumptions hold by design. A difference-in-means estimator suffices (under randomization ATE = ATT = ATU): $$ \hat{\tau} = \bar Y_1 - \bar Y_0 $$ {#eq-estimation-1}
+With random assignment and a common treatment probability, treatment is independent of the potential outcomes. The difference in means estimates the population ATE. $$ \hat{\tau} = \bar Y_1 - \bar Y_0 $$ {#eq-estimation-1}
 
-A $t$-test or a regression of $Y$ on $W$ and $X$ both recover the same estimate.
+When assignment probabilities differ by stratum, we estimate a difference within each stratum and average using the target population shares. Covariate adjustment can change the estimate in a realized sample.
 
 ## Adjustment Formula
 
