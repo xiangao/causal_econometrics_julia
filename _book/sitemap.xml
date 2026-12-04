@@ -6,111 +6,111 @@
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/identification.html</loc>
-    <lastmod>2026-10-17T00:13:52.880Z</lastmod>
+    <lastmod>2026-12-04T14:58:45.667Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/causal-estimands.html</loc>
-    <lastmod>2026-12-03T16:55:45.513Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.636Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/graphs-identification-estimation.html</loc>
-    <lastmod>2026-10-17T00:13:52.880Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.636Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/smoking-cessation-graphs.html</loc>
-    <lastmod>2026-12-03T16:55:45.513Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.637Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/sensitivity-analysis.html</loc>
-    <lastmod>2026-12-03T16:55:45.514Z</lastmod>
+    <lastmod>2026-12-04T15:05:29.992Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/estimation.html</loc>
-    <lastmod>2026-12-03T16:55:45.514Z</lastmod>
+    <lastmod>2026-12-03T17:23:36.016Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/matching.html</loc>
-    <lastmod>2026-10-16T16:46:46.355Z</lastmod>
+    <lastmod>2026-12-04T15:05:29.992Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/nonparametric.html</loc>
-    <lastmod>2026-12-03T16:55:45.515Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.649Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/heterogeneous-effects.html</loc>
-    <lastmod>2026-10-17T00:13:52.880Z</lastmod>
+    <lastmod>2026-12-04T15:05:29.992Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/continuous-treatments.html</loc>
-    <lastmod>2026-10-17T00:13:52.879Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.650Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/bayesian-causal.html</loc>
-    <lastmod>2026-10-16T23:04:29.006Z</lastmod>
+    <lastmod>2026-12-04T15:06:01.558Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/distributional-effects.html</loc>
-    <lastmod>2026-12-03T16:55:45.515Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.652Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/did.html</loc>
-    <lastmod>2026-10-17T00:13:52.880Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.652Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/did-continuous.html</loc>
-    <lastmod>2026-12-03T17:00:33.110Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.653Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/synthetic-control-did-tasc.html</loc>
-    <lastmod>2026-12-03T16:55:45.516Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.654Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/randomization-inference-sc.html</loc>
-    <lastmod>2026-12-03T16:55:45.517Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.659Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/iv-rdd.html</loc>
-    <lastmod>2026-12-03T16:55:45.517Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.659Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/shift-share-iv.html</loc>
-    <lastmod>2026-10-16T16:46:46.356Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.662Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/recentered-instruments.html</loc>
-    <lastmod>2026-10-13T15:24:05.730Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.663Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/poisson-iv.html</loc>
-    <lastmod>2026-12-03T16:55:45.518Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.665Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/g-methods.html</loc>
-    <lastmod>2026-10-17T00:13:52.880Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.666Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/survival-causal.html</loc>
-    <lastmod>2026-12-03T16:55:45.519Z</lastmod>
+    <lastmod>2026-12-03T17:23:36.018Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/mediation.html</loc>
-    <lastmod>2026-10-16T16:46:46.355Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.668Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/causal-discovery.html</loc>
-    <lastmod>2026-10-17T23:02:16.236Z</lastmod>
+    <lastmod>2026-12-04T15:07:08.367Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/causal-discovery-latent.html</loc>
-    <lastmod>2026-10-17T23:02:16.236Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.672Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/graph-to-estimate.html</loc>
-    <lastmod>2026-10-16T23:04:29.010Z</lastmod>
+    <lastmod>2026-12-04T15:00:40.673Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/package-ecosystem.html</loc>
-    <lastmod>2026-10-03T17:04:34.496Z</lastmod>
+    <lastmod>2026-12-04T15:11:15.684Z</lastmod>
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/references.html</loc>
@@ -118,6 +118,6 @@
   </url>
   <url>
     <loc>https://xiangao.github.io/causal_econometrics_julia/Causal-Econometrics-with-Julia.pdf</loc>
-    <lastmod>2026-12-03T17:22:34.207Z</lastmod>
+    <lastmod>2026-12-04T15:20:17.921Z</lastmod>
   </url>
 </urlset>

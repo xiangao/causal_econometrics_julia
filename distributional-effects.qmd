@@ -45,6 +45,8 @@ treated and control distributions. It is *not* the same as the average effect
 *at* a given pre-treatment quantile — QTE does not track individuals; it
 compares quantile to quantile across two marginal distributions.
 
+For each arm and each threshold $y$, identification requires exchangeability of the indicator $1\{Y(d)\le y\}$ given the adjustment covariates, together with consistency and overlap. Equal conditional outcome means alone need not give equal probabilities below a threshold.
+
 Consider a treatment whose effect grows with the baseline outcome:
 
 ```{julia}

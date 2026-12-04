@@ -457,7 +457,66 @@ try {
 <p><code>LinearAlgebra</code>, <code>Random</code>, <code>Statistics</code>, <code>Printf</code>, <code>DelimitedFiles</code>, <code>Downloads</code> and <code>Logging</code> are Julia standard libraries. They sit on the default load path, so they need no <code>Project.toml</code> entry and no installation.</p>
 <section id="working-with-the-environment" class="level2" data-number="27.1">
 <h2 data-number="27.1" class="anchored" data-anchor-id="working-with-the-environment"><span class="header-section-number">27.1</span> Working With The Environment</h2>
-<p>The reproducible workflow is:</p>
+<p>The local packages used for this edition have the following checked-out revisions. On another machine, clone each linked repository, check out its revision, and point the book environment at all twelve clones in one Julia call, <code>Pkg.develop([Pkg.PackageSpec(path=p) for p in paths])</code>, where <code>paths</code> contains their local directories. Run this in a copy of the book environment. The updated manifest records the new machine’s paths.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Local dependency</th>
+<th>Checkout</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CausalEstimate</td>
+<td><a href="https://github.com/xiangao/CausalEstimate.jl/tree/769cf912895b435a4505411e15efbe999a002ea3">769cf912895b</a></td>
+</tr>
+<tr class="even">
+<td>CausalGraphs</td>
+<td><a href="https://github.com/xiangao/CausalGraphs.jl/tree/1d59f55316d0a0508d7558678fd07b0afe40320d">1d59f55316d0</a></td>
+</tr>
+<tr class="odd">
+<td>CausalInference</td>
+<td><a href="https://github.com/mschauer/CausalInference.jl/tree/2cf9405845d5ce2350841f8ce680ab040197335f">2cf9405845d5</a></td>
+</tr>
+<tr class="even">
+<td>Crumble</td>
+<td><a href="https://github.com/xiangao/Crumble.jl/tree/b86a33144d7809870c47363aa870875a0aa0900d">b86a33144d78</a></td>
+</tr>
+<tr class="odd">
+<td>Lavaan</td>
+<td><a href="https://github.com/xiangao/Lavaan.jl/tree/d20f08d6ba0f468984761b0ceb9d209efffd30b7">d20f08d6ba0f</a></td>
+</tr>
+<tr class="even">
+<td>MSC</td>
+<td><a href="https://github.com/xiangao/MSC.jl/tree/f6f7b2f3163e45a9780f0b8a7618fecf70eca60c">f6f7b2f3163e</a></td>
+</tr>
+<tr class="odd">
+<td>Panelest</td>
+<td><a href="https://github.com/xiangao/Panelest.jl/tree/203ca2eb3104c87b679fa74b2d5d2e7a8503ecea">203ca2eb3104</a></td>
+</tr>
+<tr class="even">
+<td>RDRobust</td>
+<td><a href="https://github.com/xiangao/RDRobust.jl/tree/6fd1be39ea99e861963737eb6eac03763580dfea">6fd1be39ea99</a></td>
+</tr>
+<tr class="odd">
+<td>RecursiveCausalDiscovery</td>
+<td><a href="https://github.com/sepehr78/RecursiveCausalDiscovery.jl/tree/e9c1c7793e89ad87e397a5e312a9fb7b8302b2ac">e9c1c7793e89</a></td>
+</tr>
+<tr class="even">
+<td>ShiftShareIV</td>
+<td><a href="https://github.com/xiangao/ShiftShareIV.jl/tree/330b93991f236118949f239730bd9f16d8a073a1">330b93991f23</a></td>
+</tr>
+<tr class="odd">
+<td>SynthDiD</td>
+<td><a href="https://github.com/xiangao/SynthDiD.jl/tree/f5ecad99549ef5086f7c4199a52cd376a834da1d">f5ecad99549e</a></td>
+</tr>
+<tr class="even">
+<td>TASC</td>
+<td><a href="https://github.com/xiangao/TASC.jl/tree/c937bbb8e0cba5fbc5e9049209adc168aaaa2762">c937bbb8e0cb</a></td>
+</tr>
+</tbody>
+</table>
+<p>The tier diagram in the causal-discovery chapter uses the Graphviz command-line program. Install Graphviz and check that <code>dot -V</code> runs in the shell used by Quarto. After setting up the package paths, run:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/projects/books/causal_econometrics_julia</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> <span class="at">--project</span> <span class="at">-e</span> <span class="st">'using Pkg; Pkg.instantiate()'</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> <span class="at">--project</span> <span class="at">-e</span> <span class="st">'using CausalGraphs, CausalEstimate, Panelest, DiD, SynthDiD, RDRobust, Lavaan, Crumble'</span></span>

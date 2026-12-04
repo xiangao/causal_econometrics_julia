@@ -879,7 +879,7 @@ Realized-sample ATE:       0.1840</code></pre>
 <p>An important component here is to specify a Neyman-orthogonal score function. The <em>partialling-out</em> form, which is what the residual-on-residual regression below implements, is</p>
 <p><span id="eq-nonparametric-6"><span class="math display">\[\psi (W; \theta, \eta) = \big(Y - l(X) - \theta\,(D-m(X))\big)\,(D-m(X)), \tag{8.8}\]</span></span></p>
 <p>with <span class="math inline">\(l(X)=E[Y\mid X]\)</span> and <span class="math inline">\(m(X)=E[D\mid X]\)</span>. The estimator <span class="math inline">\(\hat \theta\)</span> solves the equation that the sample mean of this score function is 0.</p>
-<p>The estimator’s variance is the sandwich <span class="math inline">\(J^{-1}\,E[\psi^2]\,J^{-1}\)</span> with Jacobian <span class="math inline">\(J = E[\partial\psi/\partial\theta] = -E[(D-m(X))^2]\)</span> — this is what the code computes by dividing the score variance by <span class="math inline">\(\big(\tfrac1n\sum \hat V_i^2\big)^2\)</span>.</p>
+<p>The first-order sampling variance of the coefficient is <span class="math inline">\(J^{-1}\,E[\psi^2]\,J^{-1}/n\)</span> with Jacobian <span class="math inline">\(J = E[\partial\psi/\partial\theta] = -E[(D-m(X))^2]\)</span> — this is what the code computes by dividing the score variance by the sample size and by <span class="math inline">\(\big(\tfrac1n\sum \hat V_i^2\big)^2\)</span>.</p>
 <div id="634f0f93" class="cell" data-cache="true" data-message="false" data-execution_count="13">
 <details open="" class="code-fold">
 <summary>Code</summary>

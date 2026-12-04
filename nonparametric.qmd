@@ -405,7 +405,7 @@ $$\psi (W; \theta, \eta) = \big(Y - l(X) - \theta\,(D-m(X))\big)\,(D-m(X)),$$ {#
 
 with $l(X)=E[Y\mid X]$ and $m(X)=E[D\mid X]$. The estimator $\hat \theta$ solves the equation that the sample mean of this score function is 0.
 
-The estimator's variance is the sandwich $J^{-1}\,E[\psi^2]\,J^{-1}$ with Jacobian $J = E[\partial\psi/\partial\theta] = -E[(D-m(X))^2]$ — this is what the code computes by dividing the score variance by $\big(\tfrac1n\sum \hat V_i^2\big)^2$.
+The first-order sampling variance of the coefficient is $J^{-1}\,E[\psi^2]\,J^{-1}/n$ with Jacobian $J = E[\partial\psi/\partial\theta] = -E[(D-m(X))^2]$ — this is what the code computes by dividing the score variance by the sample size and by $\big(\tfrac1n\sum \hat V_i^2\big)^2$.
 
 ```{julia}
 #| warning: false

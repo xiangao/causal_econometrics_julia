@@ -231,11 +231,7 @@ fig
 
 Now break the share-exogeneity assumption: make industry 1's share
 correlated with the second-stage error. Under the share-exogeneity view of
-GPSS that alone makes the instrument invalid. Under the shock view of BHJ,
-endogenous shares are allowed, but only because many independent shocks average
-the share-confounder correlation away. With twenty industries and one realized
-set of shocks, industry 1's shock does not average out, so the shock argument
-fails here too, for a different reason.
+GPSS that alone makes the instrument invalid. Under a shock-assignment design, shares may correlate with local confounders. Validity instead depends on shock assignment and relevance, and precision depends on how concentrated the exposure is. A discrepancy in one realization cannot establish repeated-assignment bias.
 
 ```{julia}
 #| label: bad-shares
@@ -271,8 +267,7 @@ iv_loo = feiv(df_loo, @formula(Y ~ 1), endo = :X, inst = :B)
 @printf("Leave-industry-1-out IV: %.3f\n", coef(iv_loo)[1])
 ```
 
-The estimate is biased, and the bias comes from one industry's share being
-related to the error. Note what the diagnostics do and do not catch here.
+Holding the treatment noise, outcome noise and confounder fixed at the values in the modified example gives 0.512 with the original shares and 0.798 with the modified shares. This isolates sensitivity to share construction in the same draw. Note what the diagnostics do and do not catch here.
 The endogenous industry's Rotemberg weight is unremarkable — it ranks third
 of twenty — because the weights measure *influence* (whose exogeneity the
 estimate leans on most), not *endogeneity*. An industry with a modest weight

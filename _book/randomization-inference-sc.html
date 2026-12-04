@@ -504,7 +504,7 @@ window.Quarto = {
 </header>
 
 
-<div id="11ba160f" class="cell" data-execution_count="2">
+<div id="a3d36ed9" class="cell" data-execution_count="2">
 <details open="" class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
@@ -588,8 +588,8 @@ Placebo distribution mean: 0.32
 Placebo distribution sd:   10.76</code></pre>
 </div>
 </div>
-<section id="the-two-sided-p-value" class="level3" data-number="16.1.1">
-<h3 data-number="16.1.1" class="anchored" data-anchor-id="the-two-sided-p-value"><span class="header-section-number">16.1.1</span> The two-sided p-value</h3>
+<section id="the-two-sided-placebo-rank" class="level3" data-number="16.1.1">
+<h3 data-number="16.1.1" class="anchored" data-anchor-id="the-two-sided-placebo-rank"><span class="header-section-number">16.1.1</span> The two-sided placebo rank</h3>
 <p>A Fisher-style exact <span class="math inline">\(p\)</span>-value is the fraction of placebo effects at least as extreme (in absolute value) as the observed effect:</p>
 <div id="pvalue" class="cell" data-cache="true" data-execution_count="5">
 <details open="" class="code-fold">
@@ -597,10 +597,10 @@ Placebo distribution sd:   10.76</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fisher exact convention: count California itself in numerator and denominator,</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># so the p-value floor is 1/(N0+1) = 1/39 rather than 0.</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>p_value <span class="op">=</span> (<span class="fl">1</span> <span class="op">+</span> <span class="fu">sum</span>(<span class="fu">abs</span>.(placebo_effects) <span class="op">.&gt;=</span> <span class="fu">abs</span>(ca_effect))) <span class="op">/</span> (<span class="fu">length</span>(placebo_effects) <span class="op">+</span> <span class="fl">1</span>)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Two-sided p-value: %.3f</span><span class="sc">\n</span><span class="st">"</span>, p_value)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Two-sided placebo rank fraction: %.3f</span><span class="sc">\n</span><span class="st">"</span>, p_value)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Two-sided p-value: 0.077</code></pre>
+<pre><code>Two-sided placebo rank fraction: 0.077</code></pre>
 </div>
 </div>
 <p>With 38 donor states, the smallest possible <span class="math inline">\(p\)</span>-value is <span class="math inline">\(1/39 \approx 0.026\)</span> (California plus 38 placebos). A <span class="math inline">\(p\)</span>-value at this floor means the observed effect is more extreme than every placebo.</p>
@@ -661,13 +661,13 @@ Placebo distribution sd:   10.76</code></pre>
 <span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"California MSPE ratio: %.2f</span><span class="sc">\n</span><span class="st">"</span>, ca_ratio)</span>
 <span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Placebo ratio 75th pct: %.2f</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">quantile</span>(placebo_ratios, <span class="fl">0.75</span>))</span>
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Placebo ratio max:     %.2f</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">maximum</span>(placebo_ratios))</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"One-sided p-value (ratio): %.3f</span><span class="sc">\n</span><span class="st">"</span>, p_ratio)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"One-sided placebo rank fraction (ratio): %.3f</span><span class="sc">\n</span><span class="st">"</span>, p_ratio)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>California MSPE ratio: 154.94
 Placebo ratio 75th pct: 35.00
 Placebo ratio max:     536.00
-One-sided p-value (ratio): 0.077</code></pre>
+One-sided placebo rank fraction (ratio): 0.077</code></pre>
 </div>
 </div>
 <p>The MSPE ratio discounts placebo states that were poorly fit before treatment.</p>
@@ -722,22 +722,25 @@ Real effect (treatment in 1989):               -19.62</code></pre>
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>Y_tasc <span class="op">=</span> <span class="fu">vcat</span>(Y[(N0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>, <span class="op">:</span>], Y[<span class="fl">1</span><span class="op">:</span>N0, <span class="op">:</span>])</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>tasc_model <span class="op">=</span> <span class="fu">fit_tasc</span>(Y_tasc; d <span class="op">=</span> <span class="fl">2</span>, T0 <span class="op">=</span> T0, n_em <span class="op">=</span> <span class="fl">200</span>, tol <span class="op">=</span> <span class="fl">1e-3</span>)</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>tasc_pred  <span class="op">=</span> <span class="fu">predict_counterfactual</span>(tasc_model, Y_tasc)</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>tasc_cfact <span class="op">=</span> <span class="fu">vec</span>(tasc_pred.target)</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>tasc_se    <span class="op">=</span> <span class="fu">sqrt</span>.(<span class="fu">max</span>.(<span class="fu">vec</span>(tasc_pred.variance), <span class="fl">0.0</span>))</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>tasc_lower <span class="op">=</span> tasc_cfact <span class="op">.-</span> <span class="fl">1.96</span> <span class="op">.*</span> tasc_se</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>tasc_upper <span class="op">=</span> tasc_cfact <span class="op">.+</span> <span class="fl">1.96</span> <span class="op">.*</span> tasc_se</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="co"># At each post-treatment year, is California outside the band?</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>years_post <span class="op">=</span> years[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>]</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>outside    <span class="op">=</span> (ca_obs[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>] <span class="op">.&lt;</span> tasc_lower[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>]) <span class="op">.|</span></span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>             (ca_obs[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>] <span class="op">.&gt;</span> tasc_upper[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>])</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Years California is outside the 95%% band: %d/%d</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>        <span class="fu">sum</span>(outside), <span class="fu">length</span>(outside))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="pp">@show</span> tasc_model.converged tasc_model.iterations</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>tasc_pred  <span class="op">=</span> <span class="fu">predict_counterfactual</span>(tasc_model, Y_tasc)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>tasc_cfact <span class="op">=</span> <span class="fu">vec</span>(tasc_pred.target)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>tasc_se    <span class="op">=</span> <span class="fu">sqrt</span>.(<span class="fu">max</span>.(<span class="fu">vec</span>(tasc_pred.variance), <span class="fl">0.0</span>))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>tasc_lower <span class="op">=</span> tasc_cfact <span class="op">.-</span> <span class="fl">1.96</span> <span class="op">.*</span> tasc_se</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>tasc_upper <span class="op">=</span> tasc_cfact <span class="op">.+</span> <span class="fl">1.96</span> <span class="op">.*</span> tasc_se</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="co"># At each post-treatment year, is California outside the band?</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>years_post <span class="op">=</span> years[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>]</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>outside    <span class="op">=</span> (ca_obs[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>] <span class="op">.&lt;</span> tasc_lower[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>]) <span class="op">.|</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>             (ca_obs[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>] <span class="op">.&gt;</span> tasc_upper[(T0 <span class="op">+</span> <span class="fl">1</span>)<span class="op">:</span><span class="kw">end</span>])</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Years California is outside the 95%% band: %d/%d</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>        <span class="fu">sum</span>(outside), <span class="fu">length</span>(outside))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Years California is outside the 95% band: 12/12</code></pre>
+<pre><code>tasc_model.converged = false
+tasc_model.iterations = 200
+Years California is outside the 95% band: 12/12</code></pre>
 </div>
 </div>
 <p>The band uses the 200-iteration TASC fit, which reached its iteration limit. The count is not a predictive check. The band covers the latent signal only, so even with no treatment effect, observed outcomes would fall outside it more often than one year in twenty.</p>

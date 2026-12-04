@@ -1147,6 +1147,7 @@ generalized CF alpha1 = 0.8346 (naive SE 0.0500, bootstrap SE 0.0608)
 <span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
 <span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="kw">bootstrap</span> <span class="fu">r</span>(alpha1) <span class="fu">r</span>(rho1), reps(500) <span class="kw">cluster</span>(id) idcluster(new_id): boot_poisson_cf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The exact control function requires the specified conditional exponential moment of the outcome disturbance as well as the first-stage model. The difference between a cluster bootstrap that refits both stages and an IID model-based standard error combines two changes: clustering and first-stage uncertainty.</p>
 </section>
 </section>
 <section id="summary" class="level2" data-number="20.8">

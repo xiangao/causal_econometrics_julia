@@ -254,10 +254,7 @@ msm_untrimmed = lm(@formula(Y ~ A0 + A1), df, wts = df.sw_u)
 The weighted population is constructed so treatment is no longer associated
 with past covariates. That is why the MSM targets the total effect. Note the
 trimmed estimate sits a little above the truth while the untrimmed one is
-closer: the weight models here are correctly specified, so the untrimmed
-weights are consistent, and capping the top 1% of weights reintroduces a
-bit of confounding bias in exchange for lower variance. Trimming is a
-bias-variance trade, not a free lunch.
+closer: the untrimmed analysis targets the regime contrast under the stated models. Capping changes balance and can change that target. This draw measures the change in the estimate. Repeated samples are needed to quantify bias or variance.
 
 ## Hernán-style g-estimation: when to use which
 

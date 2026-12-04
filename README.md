@@ -67,6 +67,8 @@ algebra, code or evidence supports. The full convention is in `CLAUDE.md`.
 
 ## Rendering
 
+On a new machine, first recreate the twelve local package checkouts and point the book environment at them. Chapter 27 lists their Git revisions and setup commands. The tier diagram also needs the Graphviz `dot` executable. [Package setup](package-ecosystem.qmd)
+
 ```bash
 # Full book (re-renders all chapters from _freeze/)
 JULIA_PROJECT=. quarto render

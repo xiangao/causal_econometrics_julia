@@ -504,7 +504,7 @@ window.Quarto = {
 </header>
 
 
-<div id="1658b751" class="cell" data-execution_count="2">
+<div id="c7f1623b" class="cell" data-execution_count="2">
 <details open="" class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
@@ -536,7 +536,7 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>D  <span class="op">=</span> @. <span class="fl">2.0</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> X1 <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> X2 <span class="op">+</span> <span class="fu">randn</span>()</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Dose-response: concave in D, with diminishing returns. Not "hump-shaped" over</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># the observed range: the vertex is at d = 2/0.3 = 6.67, beyond the largest dose</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co"># drawn below, so the slope 2 - 0.3d stays positive throughout the support and no</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co"># drawn below, so the slope 2 - 0.3d stays positive over the realized dose range and no</span></span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># downturn is identified from these data.</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">true_mu</span>(d) <span class="op">=</span> <span class="fl">1.0</span> <span class="op">+</span> <span class="fl">2.0</span> <span class="op">*</span> d <span class="op">-</span> <span class="fl">0.15</span> <span class="op">*</span> d<span class="op">^</span><span class="fl">2</span></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>Y  <span class="op">=</span> @. <span class="fu">true_mu</span>(D) <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> X1 <span class="op">-</span> <span class="fl">0.3</span> <span class="op">*</span> X2 <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu">randn</span>()</span>

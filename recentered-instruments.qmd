@@ -835,6 +835,8 @@ estimator (b). Controlling for $N_i$, which here is the same as controlling
 for $\mu_i$, removes the density term exactly. The comparison is then between
 schools with the same number of pupils nearby, which is why (c) is tighter.
 
+Recentering gives the instrument design mean zero, conditional on the specified exposures and shock design. A formula constant under reassignment gives an identically zero recentered instrument. A first stage and exclusion still need separate arguments, and the ratio estimator need not be unbiased in finite samples.
+
 ## Summary
 
 The calculation in each setting is the same: hold exposure fixed, redraw the

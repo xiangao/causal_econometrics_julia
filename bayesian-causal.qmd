@@ -79,7 +79,7 @@ The simplest Bayesian causal inference recipe is Bayesian g-computation:
 3. For each posterior draw, compute counterfactual outcomes
    $\hat Y(1), \hat Y(0)$.
 4. The posterior of the ATE is the distribution of the average difference
-   across posterior draws.
+   over the observed covariate rows within each draw. Its credible interval conditions on these covariates. A superpopulation effect also requires a distribution for future covariate rows.
 
 Both potential outcomes in the simulation share the same residual, so every
 unit's individual effect equals $\tau(X_i)$. That equality is a feature of the

@@ -524,6 +524,7 @@ window.Quarto = {
 \text{QTE}(\tau) = F^{-1}_{Y(1)}(\tau) - F^{-1}_{Y(0)}(\tau), \quad \tau \in (0, 1).
 \tag{12.1}\]</span></span></p>
 <p>QTE(<span class="math inline">\(\tau\)</span>) reports the difference between the <span class="math inline">\(\tau\)</span>-th quantile of the treated and control distributions. It is <em>not</em> the same as the average effect <em>at</em> a given pre-treatment quantile — QTE does not track individuals; it compares quantile to quantile across two marginal distributions.</p>
+<p>For each arm and each threshold <span class="math inline">\(y\)</span>, identification requires exchangeability of the indicator <span class="math inline">\(1\{Y(d)\le y\}\)</span> given the adjustment covariates, together with consistency and overlap. Equal conditional outcome means alone need not give equal probabilities below a threshold.</p>
 <p>Consider a treatment whose effect grows with the baseline outcome:</p>
 <div id="sim-qte" class="cell" data-cache="true" data-execution_count="3">
 <details open="" class="code-fold">

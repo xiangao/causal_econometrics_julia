@@ -760,7 +760,7 @@ MSM total effect (always vs never): 1.593  (true = 1.500)
 Untrimmed MSM total effect:         1.486</code></pre>
 </div>
 </div>
-<p>The weighted population is constructed so treatment is no longer associated with past covariates. That is why the MSM targets the total effect. Note the trimmed estimate sits a little above the truth while the untrimmed one is closer: the weight models here are correctly specified, so the untrimmed weights are consistent, and capping the top 1% of weights reintroduces a bit of confounding bias in exchange for lower variance. Trimming is a bias-variance trade, not a free lunch.</p>
+<p>The weighted population is constructed so treatment is no longer associated with past covariates. That is why the MSM targets the total effect. Note the trimmed estimate sits a little above the truth while the untrimmed one is closer: the untrimmed analysis targets the regime contrast under the stated models. Capping changes balance and can change that target. This draw measures the change in the estimate. Repeated samples are needed to quantify bias or variance.</p>
 </section>
 <section id="hernán-style-g-estimation-when-to-use-which" class="level2" data-number="21.5">
 <h2 data-number="21.5" class="anchored" data-anchor-id="hernán-style-g-estimation-when-to-use-which"><span class="header-section-number">21.5</span> Hernán-style g-estimation: when to use which</h2>

@@ -8,7 +8,24 @@ The packages are regular Julia projects, and the manifest reaches them by path r
 
 ## Working With The Environment
 
-The reproducible workflow is:
+The local packages used for this edition have the following checked-out revisions. On another machine, clone each linked repository, check out its revision, and point the book environment at all twelve clones in one Julia call, `Pkg.develop([Pkg.PackageSpec(path=p) for p in paths])`, where `paths` contains their local directories. Run this in a copy of the book environment. The updated manifest records the new machine’s paths.
+
+| Local dependency | Checkout |
+|---|---|
+| CausalEstimate | [769cf912895b](https://github.com/xiangao/CausalEstimate.jl/tree/769cf912895b435a4505411e15efbe999a002ea3) |
+| CausalGraphs | [1d59f55316d0](https://github.com/xiangao/CausalGraphs.jl/tree/1d59f55316d0a0508d7558678fd07b0afe40320d) |
+| CausalInference | [2cf9405845d5](https://github.com/mschauer/CausalInference.jl/tree/2cf9405845d5ce2350841f8ce680ab040197335f) |
+| Crumble | [b86a33144d78](https://github.com/xiangao/Crumble.jl/tree/b86a33144d7809870c47363aa870875a0aa0900d) |
+| Lavaan | [d20f08d6ba0f](https://github.com/xiangao/Lavaan.jl/tree/d20f08d6ba0f468984761b0ceb9d209efffd30b7) |
+| MSC | [f6f7b2f3163e](https://github.com/xiangao/MSC.jl/tree/f6f7b2f3163e45a9780f0b8a7618fecf70eca60c) |
+| Panelest | [203ca2eb3104](https://github.com/xiangao/Panelest.jl/tree/203ca2eb3104c87b679fa74b2d5d2e7a8503ecea) |
+| RDRobust | [6fd1be39ea99](https://github.com/xiangao/RDRobust.jl/tree/6fd1be39ea99e861963737eb6eac03763580dfea) |
+| RecursiveCausalDiscovery | [e9c1c7793e89](https://github.com/sepehr78/RecursiveCausalDiscovery.jl/tree/e9c1c7793e89ad87e397a5e312a9fb7b8302b2ac) |
+| ShiftShareIV | [330b93991f23](https://github.com/xiangao/ShiftShareIV.jl/tree/330b93991f236118949f239730bd9f16d8a073a1) |
+| SynthDiD | [f5ecad99549e](https://github.com/xiangao/SynthDiD.jl/tree/f5ecad99549ef5086f7c4199a52cd376a834da1d) |
+| TASC | [c937bbb8e0cb](https://github.com/xiangao/TASC.jl/tree/c937bbb8e0cba5fbc5e9049209adc168aaaa2762) |
+
+The tier diagram in the causal-discovery chapter uses the Graphviz command-line program. Install Graphviz and check that `dot -V` runs in the shell used by Quarto. After setting up the package paths, run:
 
 ```bash
 cd ~/projects/books/causal_econometrics_julia

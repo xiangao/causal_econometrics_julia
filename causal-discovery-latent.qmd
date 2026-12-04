@@ -117,7 +117,7 @@ Just as DAGs have Markov equivalence classes represented by CPDAGs, MAGs have eq
 
 **Reading a PAG for policy purposes:**
 
-- A definite $X \to Y$ edge is the most useful finding: it means any intervention on $X$ propagates to $Y$ regardless of which specific MAG the data came from.
+- A definite $X \to Y$ in the PAG places $X$ upstream of $Y$ in every represented MAG. The marks establish neither the magnitude of the effect nor a nonzero response to every intervention.
 - A definite $X \leftrightarrow Y$ edge is a warning: before using regression of $Y$ on $X$ to estimate a causal effect, you must address the hidden confounder — through an instrument, a proxy, or a natural experiment. A proxy here means proximal causal inference, which identifies the effect from two proxies of the hidden confounder, a negative-control exposure and a negative-control outcome [@miao-geng-tchetgen-2018; @tchetgen-tchetgen-2024-proximal]; the [proximal chapter](https://xiangao.github.io/blog_book/proximal-intro.html) of *Topics on Econometrics and Causal Inference* introduces it.
 - $\circ$ marks indicate what you *don't* know. Additional data, temporal ordering, or experimental variation can resolve them.
 
@@ -230,7 +230,7 @@ The text representation uses ASCII edge marks:
 In practice for economic research: focus first on `<->` edges — these flag definite confounding and tell you where IV or proxy strategies are needed. Then examine `-->` edges — these are causal claims that survive across all statistically equivalent structures.
 :::
 
-**When FCI gives wrong answers:** FCI assumes the CI tests are perfectly accurate (no finite-sample error). In practice, with small $n$ or many variables, some false CI decisions propagate through the orientation rules. The skeleton quality (F1) is generally more reliable than the orientation quality.
+**When FCI gives wrong answers:** FCI assumes the CI tests are perfectly accurate (no finite-sample error). In practice, with small $n$ or many variables, some false CI decisions propagate through the orientation rules. The reported F1 scores measure adjacencies only. Reversing every arrow preserves the skeleton score. Comparing orientation accuracy requires a separate endpoint metric against the population PAG.
 
 ## L-MARVEL Algorithm
 

@@ -724,7 +724,7 @@ Shift-share IV estimate: 0.5309</code></pre>
 </section>
 <section id="what-goes-wrong-when-shares-are-endogenous" class="level3" data-number="18.4.2">
 <h3 data-number="18.4.2" class="anchored" data-anchor-id="what-goes-wrong-when-shares-are-endogenous"><span class="header-section-number">18.4.2</span> What goes wrong when shares are endogenous</h3>
-<p>Now break the share-exogeneity assumption: make industry 1’s share correlated with the second-stage error. Under the share-exogeneity view of GPSS that alone makes the instrument invalid. Under the shock view of BHJ, endogenous shares are allowed, but only because many independent shocks average the share-confounder correlation away. With twenty industries and one realized set of shocks, industry 1’s shock does not average out, so the shock argument fails here too, for a different reason.</p>
+<p>Now break the share-exogeneity assumption: make industry 1’s share correlated with the second-stage error. Under the share-exogeneity view of GPSS that alone makes the instrument invalid. Under a shock-assignment design, shares may correlate with local confounders. Validity instead depends on shock assignment and relevance, and precision depends on how concentrated the exposure is. A discrepancy in one realization cannot establish repeated-assignment bias.</p>
 <div id="bad-shares" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -764,7 +764,7 @@ Rotemberg weight of industry 1: 0.110 (rank 3 of 20 by |α|)
 Leave-industry-1-out IV: 0.480</code></pre>
 </div>
 </div>
-<p>The estimate is biased, and the bias comes from one industry’s share being related to the error. Note what the diagnostics do and do not catch here. The endogenous industry’s Rotemberg weight is unremarkable — it ranks third of twenty — because the weights measure <em>influence</em> (whose exogeneity the estimate leans on most), not <em>endogeneity</em>. An industry with a modest weight can still move the estimate substantially when its share is correlated with the error. What points to the problem is the <strong>leave-one-industry-out</strong> check: dropping industry 1 from the instrument restores an estimate close to the truth. The isolation is not clean. Renormalizing the rows put the confounder into every share, so the remaining nineteen shares still carry it; the return toward the truth says that contamination is small in this draw.</p>
+<p>Holding the treatment noise, outcome noise and confounder fixed at the values in the modified example gives 0.512 with the original shares and 0.798 with the modified shares. This isolates sensitivity to share construction in the same draw. Note what the diagnostics do and do not catch here. The endogenous industry’s Rotemberg weight is unremarkable — it ranks third of twenty — because the weights measure <em>influence</em> (whose exogeneity the estimate leans on most), not <em>endogeneity</em>. An industry with a modest weight can still move the estimate substantially when its share is correlated with the error. What points to the problem is the <strong>leave-one-industry-out</strong> check: dropping industry 1 from the instrument restores an estimate close to the truth. The isolation is not clean. Renormalizing the rows put the confounder into every share, so the remaining nineteen shares still carry it; the return toward the truth says that contamination is small in this draw.</p>
 </section>
 </section>
 <section id="bhj-shock-level-inference" class="level2" data-number="18.5">

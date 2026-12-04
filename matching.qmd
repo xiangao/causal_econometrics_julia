@@ -126,6 +126,8 @@ matched_idx_T = idx_T[1:length(matched_idx_C)]
         length(matched_idx_T), length(matched_idx_C))
 ```
 
+All 818 treated people are matched here. If controls run out, this algorithm drops the remaining treated rows in their original order. In that case, report their count and compare their covariates with those of retained treated people. With incomplete matching the contrast targets the retained treated group. The paired standard error conditions on the constructed pairs.
+
 ## Balance diagnostics
 
 The standardized mean difference before and after matching tells us whether
@@ -266,20 +268,28 @@ sum to 1.
 """
 function entropy_balance(X_control::AbstractMatrix, X_treated::AbstractMatrix;
                           tol::Float64 = 1e-8, maxiter::Int = 50)
+    size(X_control, 2) == size(X_treated, 2) || throw(DimensionMismatch("covariate counts differ"))
+    if isempty(X_control) || isempty(X_treated)
+        throw(ArgumentError("both arms need observations and covariates"))
+    end
+    all(isfinite, X_control) && all(isfinite, X_treated) || throw(ArgumentError("covariates must be finite"))
+    tol > 0 && isfinite(tol) && maxiter >= 0 || throw(ArgumentError("invalid tolerance or iteration limit"))
     target = vec(mean(X_treated, dims=1))   # length p target means
     Xc = X_control                          # n_c × p
     p  = size(Xc, 2)
     λ  = zeros(p)
 
-    for _ in 1:maxiter
+    for iter in 0:maxiter
         z = -Xc * λ
         m = maximum(z)
         w = exp.(z .- m)
         w ./= sum(w)                                    # normalised weights
         mean_w = vec(w' * Xc)                           # weighted control mean
         grad   = target .- mean_w                       # negative gradient
-        if maximum(abs.(grad)) < tol
-            break
+        imbalance = maximum(abs, grad)
+        imbalance <= tol && return w
+        if iter == maxiter
+            error("Entropy balance failed: maximum absolute mean difference = $imbalance after $iter steps. Check overlap and the target moments.")
         end
         # Hessian: Σ w_i (x_i - mean_w)(x_i - mean_w)'  (with tiny ridge for stability)
         Xc_centered = Xc .- reshape(mean_w, 1, :)
@@ -290,10 +300,6 @@ function entropy_balance(X_control::AbstractMatrix, X_treated::AbstractMatrix;
         λ .-= step
     end
 
-    z = -Xc * λ
-    m = maximum(z)
-    w = exp.(z .- m)
-    w ./ sum(w)
 end
 
 # Apply to the simulated example from earlier sections

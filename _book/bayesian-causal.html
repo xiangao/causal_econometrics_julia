@@ -484,7 +484,7 @@ window.Quarto = {
 </header>
 
 
-<div id="ef4ad5ec" class="cell" data-execution_count="2">
+<div id="f8baf90b" class="cell" data-execution_count="2">
 <details open="" class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
@@ -540,7 +540,7 @@ window.Quarto = {
 <li>Specify a Bayesian model for <span class="math inline">\(\mathbb{E}[Y \mid D, X]\)</span>.</li>
 <li>Sample from the posterior of the regression parameters.</li>
 <li>For each posterior draw, compute counterfactual outcomes <span class="math inline">\(\hat Y(1), \hat Y(0)\)</span>.</li>
-<li>The posterior of the ATE is the distribution of the average difference across posterior draws.</li>
+<li>The posterior of the ATE is the distribution of the average difference over the observed covariate rows within each draw. Its credible interval conditions on these covariates. A superpopulation effect also requires a distribution for future covariate rows.</li>
 </ol>
 <p>Both potential outcomes in the simulation share the same residual, so every unit’s individual effect equals <span class="math inline">\(\tau(X_i)\)</span>. That equality is a feature of the simulation. In general the difference of predicted means at <span class="math inline">\(x\)</span> is the conditional average effect <span class="math inline">\(E[Y(1) - Y(0) \mid X = x]\)</span>; the data show one potential outcome per person and do not identify the individual effect without a model for how the two potential outcomes are related.</p>
 <p>A Bayesian linear regression with the usual improper prior <span class="math inline">\(p(\beta, \sigma^2) \propto 1/\sigma^2\)</span> is enough to show the idea:</p>

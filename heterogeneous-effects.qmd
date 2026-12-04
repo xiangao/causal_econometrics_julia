@@ -531,8 +531,7 @@ best_t   = threshes[argmax(welfares)]
         mean(treat_est .* (tau .- cost)))
 ```
 
-The threshold rule gives up flexibility, but it is easy to explain — and it
-recovers the oracle threshold of $0.5$ almost exactly.
+The largest of the 21 estimated threshold values also uses the scores that selected the rule. We can evaluate the chosen threshold $t$ directly under the simulation law: its population gain is $\int_t^1(2x-1)\,dx=t(1-t)$. At the selected threshold 0.45, true population welfare is 0.2475. The maximized training score reports 0.301. The oracle gives 0.25 and treating everyone gives zero. For a fully held-out evaluation in observational data, train all nuisance models and the policy without using the evaluation outcomes.
 
 One number above deserves a warning. The $\hat\tau$-rule "evaluated" with the
 same DR scores that selected it appears to beat even the oracle rule — which

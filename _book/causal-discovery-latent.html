@@ -638,7 +638,7 @@ window.Quarto = {
 </table>
 <p><strong>Reading a PAG for policy purposes:</strong></p>
 <ul>
-<li>A definite <span class="math inline">\(X \to Y\)</span> edge is the most useful finding: it means any intervention on <span class="math inline">\(X\)</span> propagates to <span class="math inline">\(Y\)</span> regardless of which specific MAG the data came from.</li>
+<li>A definite <span class="math inline">\(X \to Y\)</span> in the PAG places <span class="math inline">\(X\)</span> upstream of <span class="math inline">\(Y\)</span> in every represented MAG. The marks establish neither the magnitude of the effect nor a nonzero response to every intervention.</li>
 <li>A definite <span class="math inline">\(X \leftrightarrow Y\)</span> edge is a warning: before using regression of <span class="math inline">\(Y\)</span> on <span class="math inline">\(X\)</span> to estimate a causal effect, you must address the hidden confounder — through an instrument, a proxy, or a natural experiment. A proxy here means proximal causal inference, which identifies the effect from two proxies of the hidden confounder, a negative-control exposure and a negative-control outcome <span class="citation" data-cites="miao-geng-tchetgen-2018 tchetgen-tchetgen-2024-proximal">(<a href="references.html#ref-miao-geng-tchetgen-2018" role="doc-biblioref">Miao, Geng, and Tchetgen Tchetgen 2018</a>; <a href="references.html#ref-tchetgen-tchetgen-2024-proximal" role="doc-biblioref">Tchetgen Tchetgen et al. 2024</a>)</span>; the <a href="https://xiangao.github.io/blog_book/proximal-intro.html">proximal chapter</a> of <em>Topics on Econometrics and Causal Inference</em> introduces it.</li>
 <li><span class="math inline">\(\circ\)</span> marks indicate what you <em>don’t</em> know. Additional data, temporal ordering, or experimental variation can resolve them.</li>
 </ul>
@@ -964,7 +964,7 @@ Note
 <p>In practice for economic research: focus first on <code>&lt;-&gt;</code> edges — these flag definite confounding and tell you where IV or proxy strategies are needed. Then examine <code>--&gt;</code> edges — these are causal claims that survive across all statistically equivalent structures.</p>
 </div>
 </div>
-<p><strong>When FCI gives wrong answers:</strong> FCI assumes the CI tests are perfectly accurate (no finite-sample error). In practice, with small <span class="math inline">\(n\)</span> or many variables, some false CI decisions propagate through the orientation rules. The skeleton quality (F1) is generally more reliable than the orientation quality.</p>
+<p><strong>When FCI gives wrong answers:</strong> FCI assumes the CI tests are perfectly accurate (no finite-sample error). In practice, with small <span class="math inline">\(n\)</span> or many variables, some false CI decisions propagate through the orientation rules. The reported F1 scores measure adjacencies only. Reversing every arrow preserves the skeleton score. Comparing orientation accuracy requires a separate endpoint metric against the population PAG.</p>
 </section>
 <section id="l-marvel-algorithm" class="level2" data-number="25.4">
 <h2 data-number="25.4" class="anchored" data-anchor-id="l-marvel-algorithm"><span class="header-section-number">25.4</span> L-MARVEL Algorithm</h2>

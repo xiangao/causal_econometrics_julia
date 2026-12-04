@@ -218,6 +218,8 @@ fig
 
 The figure emphasizes where the counterfactual enters. After 1988, the black line is observed California. The colored lines are estimates of California's untreated path. The treatment-effect path is the vertical gap between the black line and each counterfactual. The synthetic DiD line is the weighted donor average shifted by the time-weighted pre-1989 gap, so its average post-1988 gap equals the synthetic DiD estimate.
 
+The EM convergence flag qualifies the reported TASC fit. The point estimate moves by about 0.01 packs when the iteration limit increases, even though the likelihood stopping criterion remains unmet. A band computed from these parameters inherits that numerical qualification.
+
 ## Summary
 
 All three designs compare a treated unit with a donor pool over time. They differ in the structure they put on the untreated path. Synthetic control replaces parallel trends with a weighted average of donors chosen to match the treated unit before treatment. Synthetic DiD adds time weights that favour the pre-treatment periods most like the post-treatment ones. TASC models outcomes through a low-rank latent state that evolves over time, so it uses the order of time that synthetic control ignores. That is a stronger modelling assumption, and it helps when trends are stable and outcomes are noisy.

@@ -469,11 +469,11 @@ if isempty(sig_idx)
     @printf("No Gamma up to %.2f pushed the p-value above 0.05 -- extend `gammas` to find the crossing.\n",
             maximum(result.Gamma))
 else
-    @printf("Critical Gamma (p > 0.05): %.2f\n", result.Gamma[minimum(sig_idx)])
+    @printf("First grid Gamma (upper p > 0.05): %.2f\n", result.Gamma[minimum(sig_idx)])
 end
 ```
 
-The critical $\Gamma$ is 1.75. This is the first value *on the 0.25 grid* at
+The first tested $\Gamma$ at which the upper p-value exceeds 0.05 is 1.75. This is the first value *on the 0.25 grid* at
 which significance is lost; the true crossing lies between 1.50 and 1.75, and a
 finer grid would locate it more precisely. The convention in applied work is
 often to report the largest $\Gamma$ at which significance is retained, which
@@ -703,8 +703,7 @@ with monotone selection and trimming the over-selected arm. For IV settings,
 These bounds usually complement a point estimate. They are useful when the
 point estimate depends too much on an untestable assumption. The marginal
 sensitivity model sits between the two extremes: at $\Lambda = 1$ it gives the
-point estimate, and as $\Lambda$ grows its sharp bounds widen toward the
-no-assumption interval.
+point estimate, and as $\Lambda$ grows its bounds can widen. A Manski interval additionally requires justified limits on the outcome. For weight change the lower limit may be negative.
 
 ## Summary
 
@@ -714,7 +713,6 @@ no-assumption interval.
 - E-values are useful for risk ratios.
 - Rosenbaum bounds are useful for matched pairs.
 - The marginal sensitivity model is useful for weighting estimators; Dorn and
-  Guo's quantile-balancing bounds are sharp and need one quantile regression
-  per arm.
+  Guo characterize sharp population bounds. At each sensitivity level above one, computing both ATE endpoints requires an upper and a lower conditional quantile in each arm. A fitted linear quantile need not recover the sharp endpoint under misspecification.
 - Observational causal estimates should usually include at least one
   sensitivity analysis.

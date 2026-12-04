@@ -487,9 +487,7 @@ is not optional.
 
 ### Orienting with background knowledge
 
-Sex and immigration background are fixed at birth; family socioeconomic status
-is established long before the test; grade precedes the assessment; the score is
-the outcome. That gives a **tier ordering**
+We propose a **tier ordering** for these variables. It treats the recorded gender and immigration-background categories as baseline attributes, followed by family resources, grade and then the test score. These are assumptions about the processes represented by the variables.
 
 $$
 \{\text{GENDER}, \text{IMMIG}\} \prec \{\text{HISEI}, \text{HOMEPOS}\}
@@ -502,33 +500,37 @@ ordering is knowledge we hold independently of how the data oriented things.
 
 ```{julia}
 tier_p = Dict("GENDER"=>0,"IMMIG"=>0,"HISEI"=>1,"HOMEPOS"=>1,"GRADE"=>2,"MATH"=>3)
-di_e = Tuple{Symbol,Symbol}[]; bi_e = Tuple{Symbol,Symbol}[]
+tier_lines = String[]
+tier_conflicts = Tuple{String,String}[]
 for e in edges(skel_pcp)
     a, b = plabs[e.src], plabs[e.dst]
     if tier_p[a] == tier_p[b]
-        push!(bi_e, (Symbol(a), Symbol(b)))          # within-tier: undirected
+        push!(tier_lines, "$a -> $b [dir=none,color=red];")
     else
         lo, hi = tier_p[a] < tier_p[b] ? (a, b) : (b, a)
-        push!(di_e, (Symbol(lo), Symbol(hi)))        # cross-tier: earlier → later
+        i, j = tier_p[a] < tier_p[b] ? (e.src, e.dst) : (e.dst, e.src)
+        if has_edge(cpdag_pcp, j, i) && !has_edge(cpdag_pcp, i, j)
+            push!(tier_conflicts, (hi, lo))
+        end
+        push!(tier_lines, "$lo -> $hi;")
     end
 end
-oriented_admg = make_graph(vertices=Symbol.(plabs), di_edges=di_e, bi_edges=bi_e)
+@show tier_conflicts;
 ```
 
 ::: {.callout-warning}
-**Where data-driven orientation disagreed with us.** Left to itself, an
-algorithm may orient `IMMIG–GRADE` as `GRADE → IMMIG` — schooling causing
-immigration status, which is impossible. Such mistakes come from v-structure
-and propagation decisions made under misspecification; the data is not
-informative about these directions. Imposing the tier order overrides them.
-The lesson: **never ship a discovered orientation you have prior reason to
-disbelieve**.
+**Where data-driven orientation disagreed with us.** The code lists each one-way PC edge whose direction the tier rule reverses. Such a conflict calls for checking the measurement definitions, ordering assumption and graph fit. Imposing the order changes the graph; it cannot resolve that disagreement empirically. A same-tier line leaves direction unresolved and supplies no evidence of latent confounding.
 :::
 
 ```{julia}
 #| label: fig-pisa-oriented
 #| fig-cap: "PC skeleton oriented by the temporal/logical tiers. Cross-tier edges point earlier-to-later; HISEI–HOMEPOS stays undirected (same tier, shown red)."
-draw_graph(oriented_admg; direction="LR")
+tier_dot = "digraph { rankdir=LR; " * join(plabs, "; ") * "; " * join(tier_lines, " ") * " }"
+struct TierDiagram
+    png::Vector{UInt8}
+end
+Base.show(io::IO, ::MIME"image/png", g::TierDiagram) = write(io, g.png)
+TierDiagram(read(pipeline(`dot -Tpng -Gdpi=160`, stdin=IOBuffer(tier_dot))))
 ```
 
 Every edge into `MATH` is now a candidate causal parent of achievement — the
@@ -606,7 +608,7 @@ the graph gets denser.
 
 **From CPDAG to causal estimation:** Once a CPDAG is in hand, the workflow continues as follows:
 
-1. **Use background knowledge to orient undirected edges.** Temporal ordering is the most common source: if $X$ is measured before $Y$, the edge must be $X \to Y$. Domain expertise, experimental context, or exclusion restrictions can orient others.
+1. **Use background knowledge to orient undirected edges.** Temporal ordering is the most common source: if the value of $X$ was fixed before $Y$ could influence it, we can rule out that reverse direction. Measurement dates alone do not establish this ordering. Domain expertise, experimental context, or exclusion restrictions can orient others.
 2. **Check identifiability.** With a fully oriented DAG, apply the backdoor, front-door, or ID algorithm (Chapter 3) to determine whether the effect of interest is identifiable.
 3. **Estimate.** Use the identified functional with the estimators from Chapter 4 (RA, IPW, AIPW).
 

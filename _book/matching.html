@@ -484,7 +484,7 @@ window.Quarto = {
 </header>
 
 
-<div id="89583186" class="cell" data-execution_count="2">
+<div id="2e1cbab9" class="cell" data-execution_count="2">
 <details open="" class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
@@ -595,6 +595,7 @@ True ATE: 1.000</code></pre>
 <pre><code>Matched 818 treated to 818 controls</code></pre>
 </div>
 </div>
+<p>All 818 treated people are matched here. If controls run out, this algorithm drops the remaining treated rows in their original order. In that case, report their count and compare their covariates with those of retained treated people. With incomplete matching the contrast targets the retained treated group. The paired standard error conditions on the constructed pairs.</p>
 </section>
 <section id="balance-diagnostics" class="level2" data-number="7.5">
 <h2 data-number="7.5" class="anchored" data-anchor-id="balance-diagnostics"><span class="header-section-number">7.5</span> Balance diagnostics</h2>
@@ -721,58 +722,60 @@ True ATE:              1.000</code></pre>
 <span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span></span>
 <span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">entropy_balance</span>(X_control<span class="op">::</span><span class="dt">AbstractMatrix</span>, X_treated<span class="op">::</span><span class="dt">AbstractMatrix</span>;</span>
 <span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>                          tol<span class="op">::</span><span class="dt">Float64 </span><span class="op">=</span> <span class="fl">1e-8</span>, maxiter<span class="op">::</span><span class="dt">Int </span><span class="op">=</span> <span class="fl">50</span>)</span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    target <span class="op">=</span> <span class="fu">vec</span>(<span class="fu">mean</span>(X_treated, dims<span class="op">=</span><span class="fl">1</span>))   <span class="co"># length p target means</span></span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    Xc <span class="op">=</span> X_control                          <span class="co"># n_c × p</span></span>
-<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    p  <span class="op">=</span> <span class="fu">size</span>(Xc, <span class="fl">2</span>)</span>
-<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    λ  <span class="op">=</span> <span class="fu">zeros</span>(p)</span>
-<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>maxiter</span>
-<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>        z <span class="op">=</span> <span class="op">-</span>Xc <span class="op">*</span> λ</span>
-<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> <span class="fu">maximum</span>(z)</span>
-<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>        w <span class="op">=</span> <span class="fu">exp</span>.(z <span class="op">.-</span> m)</span>
-<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>        w <span class="op">./=</span> <span class="fu">sum</span>(w)                                    <span class="co"># normalised weights</span></span>
-<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>        mean_w <span class="op">=</span> <span class="fu">vec</span>(w<span class="op">'</span> <span class="op">*</span> Xc)                           <span class="co"># weighted control mean</span></span>
-<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>        grad   <span class="op">=</span> target <span class="op">.-</span> mean_w                       <span class="co"># negative gradient</span></span>
-<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="fu">maximum</span>(<span class="fu">abs</span>.(grad)) <span class="op">&lt;</span> tol</span>
-<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span></span>
-<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">end</span></span>
-<span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Hessian: Σ w_i (x_i - mean_w)(x_i - mean_w)'  (with tiny ridge for stability)</span></span>
-<span id="cb16-26"><a href="#cb16-26" aria-hidden="true" tabindex="-1"></a>        Xc_centered <span class="op">=</span> Xc <span class="op">.-</span> <span class="fu">reshape</span>(mean_w, <span class="fl">1</span>, <span class="op">:</span>)</span>
-<span id="cb16-27"><a href="#cb16-27" aria-hidden="true" tabindex="-1"></a>        H <span class="op">=</span> <span class="fu">Matrix</span>((Xc_centered <span class="op">.*</span> w)<span class="ch">' * Xc_centered) + 1e-6 .* Matrix{Float64}(I, p, p)</span></span>
-<span id="cb16-28"><a href="#cb16-28" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Newton step on the convex dual L(λ)=log Σexp(-xᵢλ)+λ·target,</span></span>
-<span id="cb16-29"><a href="#cb16-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># whose gradient is `grad`=target-mean_w and Hessian is H: λ ← λ - H⁻¹ grad</span></span>
-<span id="cb16-30"><a href="#cb16-30" aria-hidden="true" tabindex="-1"></a>        step <span class="op">=</span> H <span class="op">\</span> grad</span>
-<span id="cb16-31"><a href="#cb16-31" aria-hidden="true" tabindex="-1"></a>        λ <span class="op">.-=</span> step</span>
-<span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> <span class="op">-</span>Xc <span class="op">*</span> λ</span>
-<span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="fu">maximum</span>(z)</span>
-<span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> <span class="fu">exp</span>.(z <span class="op">.-</span> m)</span>
-<span id="cb16-37"><a href="#cb16-37" aria-hidden="true" tabindex="-1"></a>    w <span class="op">./</span> <span class="fu">sum</span>(w)</span>
-<span id="cb16-38"><a href="#cb16-38" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">size</span>(X_control, <span class="fl">2</span>) <span class="op">==</span> <span class="fu">size</span>(X_treated, <span class="fl">2</span>) <span class="op">||</span> <span class="fu">throw</span>(<span class="fu">DimensionMismatch</span>(<span class="st">"covariate counts differ"</span>))</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">isempty</span>(X_control) <span class="op">||</span> <span class="fu">isempty</span>(X_treated) ? <span class="fu">throw</span>(<span class="fu">ArgumentError</span>(<span class="st">"both arms need observations and covariates"</span>)) <span class="op">:</span> <span class="cn">nothing</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">all</span>(isfinite, X_control) <span class="op">&amp;&amp;</span> <span class="fu">all</span>(isfinite, X_treated) <span class="op">||</span> <span class="fu">throw</span>(<span class="fu">ArgumentError</span>(<span class="st">"covariates must be finite"</span>))</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    tol <span class="op">&gt;</span> <span class="fl">0</span> <span class="op">&amp;&amp;</span> <span class="fu">isfinite</span>(tol) <span class="op">&amp;&amp;</span> maxiter <span class="op">&gt;=</span> <span class="fl">0</span> <span class="op">||</span> <span class="fu">throw</span>(<span class="fu">ArgumentError</span>(<span class="st">"invalid tolerance or iteration limit"</span>))</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    target <span class="op">=</span> <span class="fu">vec</span>(<span class="fu">mean</span>(X_treated, dims<span class="op">=</span><span class="fl">1</span>))   <span class="co"># length p target means</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    Xc <span class="op">=</span> X_control                          <span class="co"># n_c × p</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    p  <span class="op">=</span> <span class="fu">size</span>(Xc, <span class="fl">2</span>)</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    λ  <span class="op">=</span> <span class="fu">zeros</span>(p)</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> iter <span class="kw">in</span> <span class="fl">0</span><span class="op">:</span>maxiter</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>        z <span class="op">=</span> <span class="op">-</span>Xc <span class="op">*</span> λ</span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> <span class="fu">maximum</span>(z)</span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>        w <span class="op">=</span> <span class="fu">exp</span>.(z <span class="op">.-</span> m)</span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>        w <span class="op">./=</span> <span class="fu">sum</span>(w)                                    <span class="co"># normalised weights</span></span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a>        mean_w <span class="op">=</span> <span class="fu">vec</span>(w<span class="op">'</span> <span class="op">*</span> Xc)                           <span class="co"># weighted control mean</span></span>
+<span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a>        grad   <span class="op">=</span> target <span class="op">.-</span> mean_w                       <span class="co"># negative gradient</span></span>
+<span id="cb16-26"><a href="#cb16-26" aria-hidden="true" tabindex="-1"></a>        imbalance <span class="op">=</span> <span class="fu">maximum</span>(abs, grad)</span>
+<span id="cb16-27"><a href="#cb16-27" aria-hidden="true" tabindex="-1"></a>        imbalance <span class="op">&lt;=</span> tol <span class="op">&amp;&amp;</span> <span class="cf">return</span> w</span>
+<span id="cb16-28"><a href="#cb16-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> iter <span class="op">==</span> maxiter</span>
+<span id="cb16-29"><a href="#cb16-29" aria-hidden="true" tabindex="-1"></a>            <span class="fu">error</span>(<span class="st">"Entropy balance failed: maximum absolute mean difference = </span><span class="sc">$</span>imbalance<span class="st"> after </span><span class="sc">$</span>iter<span class="st"> steps. Check overlap and the target moments."</span>)</span>
+<span id="cb16-30"><a href="#cb16-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb16-31"><a href="#cb16-31" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Hessian: Σ w_i (x_i - mean_w)(x_i - mean_w)'  (with tiny ridge for stability)</span></span>
+<span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>        Xc_centered <span class="op">=</span> Xc <span class="op">.-</span> <span class="fu">reshape</span>(mean_w, <span class="fl">1</span>, <span class="op">:</span>)</span>
+<span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a>        H <span class="op">=</span> <span class="fu">Matrix</span>((Xc_centered <span class="op">.*</span> w)<span class="ch">' * Xc_centered) + 1e-6 .* Matrix{Float64}(I, p, p)</span></span>
+<span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Newton step on the convex dual L(λ)=log Σexp(-xᵢλ)+λ·target,</span></span>
+<span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a>        <span class="co"># whose gradient is `grad`=target-mean_w and Hessian is H: λ ← λ - H⁻¹ grad</span></span>
+<span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a>        step <span class="op">=</span> H <span class="op">\</span> grad</span>
+<span id="cb16-37"><a href="#cb16-37" aria-hidden="true" tabindex="-1"></a>        λ <span class="op">.-=</span> step</span>
+<span id="cb16-38"><a href="#cb16-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
 <span id="cb16-39"><a href="#cb16-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-40"><a href="#cb16-40" aria-hidden="true" tabindex="-1"></a><span class="co"># Apply to the simulated example from earlier sections</span></span>
-<span id="cb16-41"><a href="#cb16-41" aria-hidden="true" tabindex="-1"></a>Xc_mat <span class="op">=</span> <span class="fu">Matrix</span>(df[df.D <span class="op">.==</span> <span class="fl">0</span>, [<span class="op">:</span>X1, <span class="op">:</span>X2]])</span>
-<span id="cb16-42"><a href="#cb16-42" aria-hidden="true" tabindex="-1"></a>Xt_mat <span class="op">=</span> <span class="fu">Matrix</span>(df[df.D <span class="op">.==</span> <span class="fl">1</span>, [<span class="op">:</span>X1, <span class="op">:</span>X2]])</span>
-<span id="cb16-43"><a href="#cb16-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-44"><a href="#cb16-44" aria-hidden="true" tabindex="-1"></a>w_ebal <span class="op">=</span> <span class="fu">entropy_balance</span>(Xc_mat, Xt_mat)</span>
-<span id="cb16-45"><a href="#cb16-45" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Sum of weights: %.6f  (should be 1.0)</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">sum</span>(w_ebal))</span>
-<span id="cb16-46"><a href="#cb16-46" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Max weight: %.4f, min weight: %.6f</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb16-47"><a href="#cb16-47" aria-hidden="true" tabindex="-1"></a>        <span class="fu">maximum</span>(w_ebal), <span class="fu">minimum</span>(w_ebal))</span>
-<span id="cb16-48"><a href="#cb16-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-49"><a href="#cb16-49" aria-hidden="true" tabindex="-1"></a><span class="co"># Verify the mean-balance constraints</span></span>
-<span id="cb16-50"><a href="#cb16-50" aria-hidden="true" tabindex="-1"></a>control_means_unweighted <span class="op">=</span> <span class="fu">mean</span>(Xc_mat, dims<span class="op">=</span><span class="fl">1</span>)</span>
-<span id="cb16-51"><a href="#cb16-51" aria-hidden="true" tabindex="-1"></a>control_means_balanced   <span class="op">=</span> w_ebal<span class="op">'</span> <span class="op">*</span> Xc_mat</span>
-<span id="cb16-52"><a href="#cb16-52" aria-hidden="true" tabindex="-1"></a>treated_means            <span class="op">=</span> <span class="fu">mean</span>(Xt_mat, dims<span class="op">=</span><span class="fl">1</span>)</span>
-<span id="cb16-53"><a href="#cb16-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-54"><a href="#cb16-54" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">%-15s %12s %12s %12s</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb16-55"><a href="#cb16-55" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Covariate"</span>, <span class="st">"Treated"</span>, <span class="st">"Control (raw)"</span>, <span class="st">"Control (ebal)"</span>)</span>
-<span id="cb16-56"><a href="#cb16-56" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (j, name) <span class="kw">in</span> <span class="fu">enumerate</span>([<span class="op">:</span>X1, <span class="op">:</span>X2])</span>
-<span id="cb16-57"><a href="#cb16-57" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"%-15s %12.4f %12.4f %12.4f</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb16-58"><a href="#cb16-58" aria-hidden="true" tabindex="-1"></a>            <span class="fu">String</span>(name),</span>
-<span id="cb16-59"><a href="#cb16-59" aria-hidden="true" tabindex="-1"></a>            treated_means[j], control_means_unweighted[j],</span>
-<span id="cb16-60"><a href="#cb16-60" aria-hidden="true" tabindex="-1"></a>            control_means_balanced[j])</span>
-<span id="cb16-61"><a href="#cb16-61" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-40"><a href="#cb16-40" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb16-41"><a href="#cb16-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-42"><a href="#cb16-42" aria-hidden="true" tabindex="-1"></a><span class="co"># Apply to the simulated example from earlier sections</span></span>
+<span id="cb16-43"><a href="#cb16-43" aria-hidden="true" tabindex="-1"></a>Xc_mat <span class="op">=</span> <span class="fu">Matrix</span>(df[df.D <span class="op">.==</span> <span class="fl">0</span>, [<span class="op">:</span>X1, <span class="op">:</span>X2]])</span>
+<span id="cb16-44"><a href="#cb16-44" aria-hidden="true" tabindex="-1"></a>Xt_mat <span class="op">=</span> <span class="fu">Matrix</span>(df[df.D <span class="op">.==</span> <span class="fl">1</span>, [<span class="op">:</span>X1, <span class="op">:</span>X2]])</span>
+<span id="cb16-45"><a href="#cb16-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-46"><a href="#cb16-46" aria-hidden="true" tabindex="-1"></a>w_ebal <span class="op">=</span> <span class="fu">entropy_balance</span>(Xc_mat, Xt_mat)</span>
+<span id="cb16-47"><a href="#cb16-47" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Sum of weights: %.6f  (should be 1.0)</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">sum</span>(w_ebal))</span>
+<span id="cb16-48"><a href="#cb16-48" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Max weight: %.4f, min weight: %.6f</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb16-49"><a href="#cb16-49" aria-hidden="true" tabindex="-1"></a>        <span class="fu">maximum</span>(w_ebal), <span class="fu">minimum</span>(w_ebal))</span>
+<span id="cb16-50"><a href="#cb16-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-51"><a href="#cb16-51" aria-hidden="true" tabindex="-1"></a><span class="co"># Verify the mean-balance constraints</span></span>
+<span id="cb16-52"><a href="#cb16-52" aria-hidden="true" tabindex="-1"></a>control_means_unweighted <span class="op">=</span> <span class="fu">mean</span>(Xc_mat, dims<span class="op">=</span><span class="fl">1</span>)</span>
+<span id="cb16-53"><a href="#cb16-53" aria-hidden="true" tabindex="-1"></a>control_means_balanced   <span class="op">=</span> w_ebal<span class="op">'</span> <span class="op">*</span> Xc_mat</span>
+<span id="cb16-54"><a href="#cb16-54" aria-hidden="true" tabindex="-1"></a>treated_means            <span class="op">=</span> <span class="fu">mean</span>(Xt_mat, dims<span class="op">=</span><span class="fl">1</span>)</span>
+<span id="cb16-55"><a href="#cb16-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-56"><a href="#cb16-56" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">%-15s %12s %12s %12s</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb16-57"><a href="#cb16-57" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Covariate"</span>, <span class="st">"Treated"</span>, <span class="st">"Control (raw)"</span>, <span class="st">"Control (ebal)"</span>)</span>
+<span id="cb16-58"><a href="#cb16-58" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (j, name) <span class="kw">in</span> <span class="fu">enumerate</span>([<span class="op">:</span>X1, <span class="op">:</span>X2])</span>
+<span id="cb16-59"><a href="#cb16-59" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"%-15s %12.4f %12.4f %12.4f</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb16-60"><a href="#cb16-60" aria-hidden="true" tabindex="-1"></a>            <span class="fu">String</span>(name),</span>
+<span id="cb16-61"><a href="#cb16-61" aria-hidden="true" tabindex="-1"></a>            treated_means[j], control_means_unweighted[j],</span>
+<span id="cb16-62"><a href="#cb16-62" aria-hidden="true" tabindex="-1"></a>            control_means_balanced[j])</span>
+<span id="cb16-63"><a href="#cb16-63" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Sum of weights: 1.000000  (should be 1.0)

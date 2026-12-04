@@ -174,7 +174,7 @@ $$  P(M=m | X=x, W=w) > 0   $$ {#eq-mediation-7} for all $x$, $w$, and $m$. This
 
 ### Estimation
 
-CDE can be estimated using G-computation method, or IPW, or the doubly-robust methods, one of them is AIPW (augmented IPW).
+CDE can be estimated using G-computation method, or IPW, or the doubly-robust methods, one of them is AIPW (augmented IPW). Its weighting component uses the joint treatment and mediator probability. If the outcome regression is misspecified, both assignment probabilities must be correct and positive on the target support.
 
 ### G-computation
 
