@@ -243,6 +243,7 @@ sensitivity_id = identify(sensitivity_graph, :qsmk, :wt82_71);
 ```{julia}
 #| output: asis
 println("```{mermaid}")
+println("%%| fig-width: 4.25")
 println(to_mermaid(sensitivity_graph; direction = "LR"))
 println("```")
 ```

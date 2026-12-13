@@ -26,4 +26,19 @@
 % Keep the full estimating equations and program listings on the printed page.
 \usepackage{fvextra}
 \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
-\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}
+% A later package loads verbatim.sty. Apply line wrapping after that load.
+\AtBeginDocument{%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}%
+}
+% Keep Julia's DataFrame output within the text area.
+\AddToHook{env/tabular/begin}{\small\setlength{\tabcolsep}{4pt}}
+
+% Plain text in Julia tables uses symbols absent from Latin Modern.
+\usepackage{newunicodechar}
+\newfontfamily\JuliaSymbols{DejaVu Sans}[Scale=MatchLowercase]
+\newunicodechar{✓}{{\JuliaSymbols\char"2713}}
+\newunicodechar{✗}{{\JuliaSymbols\char"2717}}
+\newunicodechar{↔}{{\JuliaSymbols\char"2194}}
+\newunicodechar{τ}{{\JuliaSymbols\char"03C4}}
+\newunicodechar{₁}{{\JuliaSymbols\char"2081}}
+\newunicodechar{≈}{{\JuliaSymbols\char"2248}}

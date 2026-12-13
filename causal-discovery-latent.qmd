@@ -96,10 +96,10 @@ alone. We need a MAG/PAG representation.
 
 ## Maximal Ancestral Graphs and PAGs
 
-With latent variables, the appropriate representation is a **Maximal Ancestral Graph (MAG)**. Over a set of *observed* variables $\mathbf{O}$, a MAG encodes:
+We allow hidden variables and assume no selection throughout. We summarize the observed structure with a **Maximal Ancestral Graph (MAG)**. Over a set of *observed* variables $\mathbf{O}$, a MAG encodes:
 
 - $X \to Y$: $X$ is an ancestor of $Y$ in the full DAG
-- $X \leftrightarrow Y$: $X$ and $Y$ have a common hidden ancestor (hidden confounder)
+- $X \leftrightarrow Y$ indicates a latent common cause with neither endpoint an ancestor of the other.
 - No edge: $X \perp\!\!\!\perp Y \mid Z$ for some $Z \subseteq \mathbf{O} \setminus \{X, Y\}$
 
 The MAG over observed variables summarizes the causal and confounding
@@ -110,20 +110,22 @@ Just as DAGs have Markov equivalence classes represented by CPDAGs, MAGs have eq
 
 | PAG mark | Meaning | Economic interpretation |
 |---|---|---|
-| $X \to Y$ | $X$ causes $Y$ in every equivalent MAG | Robust causal direction |
+| $X \to Y$ | $X$ is an ancestor of $Y$ in every equivalent MAG | The path may include a hidden mediator |
 | $X \;\circ\!\!\!\to Y$ | Some MAGs have $X \to Y$, others $X \leftrightarrow Y$ (the arrowhead at $Y$ is invariant) | Direction uncertain |
-| $X \leftrightarrow Y$ | Hidden common cause in every equivalent MAG | Definite unmeasured confounder |
-| $X \;\circ\!\!\!\!-\!\!\!\!\circ\; Y$ | Could be $\to$, $\leftarrow$, or $\leftrightarrow$ | Maximally uncertain |
+| $X \leftrightarrow Y$ | Neither endpoint is an ancestor of the other | A latent path connects the pair |
+| $X \;\circ\!\!\!\!-\!\!\!\!\circ\; Y$ | Both endpoint marks vary across the class | Check which combinations are possible |
 
 **Reading a PAG for policy purposes:**
 
 - A definite $X \to Y$ in the PAG places $X$ upstream of $Y$ in every represented MAG. The marks establish neither the magnitude of the effect nor a nonzero response to every intervention.
-- A definite $X \leftrightarrow Y$ edge is a warning: before using regression of $Y$ on $X$ to estimate a causal effect, you must address the hidden confounder — through an instrument, a proxy, or a natural experiment. A proxy here means proximal causal inference, which identifies the effect from two proxies of the hidden confounder, a negative-control exposure and a negative-control outcome [@miao-geng-tchetgen-2018; @tchetgen-tchetgen-2024-proximal]; the [proximal chapter](https://xiangao.github.io/blog_book/proximal-intro.html) of *Topics on Econometrics and Causal Inference* introduces it.
-- $\circ$ marks indicate what you *don't* know. Additional data, temporal ordering, or experimental variation can resolve them.
+- A definite $X\leftrightarrow Y$ rules out ancestry in either direction under these assumptions. An observed association can still arise through a hidden variable.
+- A circle marks an endpoint that varies across compatible graphs. More observations alone cannot resolve an ambiguity shared by all the population independence tests.
 
 ## Simulation with Hidden Variables
 
-We reuse the same 8-node Gaussian linear DAG from the previous chapter and hide 2 nodes, treating them as unobserved confounders.
+We reuse the eight-node Gaussian DAG from the preceding chapter and
+hide $X_3$ and $X_6$. Whether a hidden variable confounds an observed
+relationship depends on its position in the graph.
 
 ```{julia}
 Random.seed!(2025)
@@ -164,17 +166,27 @@ function true_mag_skeleton(dag, observed)
 end
 
 true_obs_skel = true_mag_skeleton(true_dag, obs_idx)
+println("Full DAG edges: ", [(src(e), dst(e)) for e in edges(true_dag)])
+@assert SimpleGraph(SimpleDiGraph(adj_mat[obs_idx, obs_idx])) == true_obs_skel
 @printf "True MAG skeleton edges (over %d observed nodes): %d\n" n_obs ne(true_obs_skel)
 ```
 
 ```{julia}
 #| label: fig-latent-dag
-#| fig-cap: "Full DAG (square nodes are hidden) and true MAG skeleton over observed variables. Skeleton edges include both direct paths and paths through hidden variables."
+#| fig-cap: "Full DAG (square nodes are hidden) and true MAG skeleton over observed variables. In this draw the hidden nodes add no edges."
 side_by_side([
     (admg_with_latent(adj_mat, all_labels, latent), "Full DAG (square = hidden)"),
     (skeleton_to_admg(true_obs_skel, obs_labels),   "True MAG skeleton (observed)"),
 ]; note="Square nodes are unobserved (latent). Plaintext nodes are observed.")
 ```
+
+In this draw $X_2\to X_3\leftarrow X_8$ and
+$X_3\to X_6\leftarrow X_8$. Neither hidden node has an observed
+descendant. Marginalizing over $X_6$ and then $X_3$ simply removes
+their conditional distributions, each of which integrates to one.
+The five remaining edges give the whole observed skeleton. $X_4$
+is isolated. We have hidden two variables without introducing a
+hidden common cause of the observed variables.
 
 ## FCI Algorithm
 
@@ -195,9 +207,10 @@ output is harder to read than a DAG.
 ```{julia}
 sig_level = 0.01
 
-count_fci = Ref(0)
+# FCI can run several tests concurrently. Count each call once.
+count_fci = Threads.Atomic{Int}(0)
 ci_fci = (x, y, S, d) -> begin
-    count_fci[] += 1
+    Threads.atomic_add!(count_fci, 1)
     fisher_z(x, y, collect(Int, S), Matrix{Float64}(d), sig_level)
 end
 
@@ -210,7 +223,7 @@ f1_fci = f1_score(true_obs_skel, skel_fci)
 
 ```{julia}
 #| label: fig-fci-pag
-#| fig-cap: "PAG estimated by FCI. The `o` marks indicate uncertainty about orientation. A bidirected `↔` edge identifies a definite hidden common cause."
+#| fig-cap: "PAG estimated by FCI. A circle marks an unresolved endpoint. The graph reflects sample tests."
 # No `println` here: plot_fci_graph_text prints the edge list as a side effect and
 # returns nothing, so wrapping it in println() appends a literal "nothing" to the
 # output -- which is what the rendered page used to show.
@@ -223,14 +236,32 @@ plot_fci_graph_text(pag_fci, ["X$(obs_idx[i])" for i in 1:n_obs])
 The text representation uses ASCII edge marks:
 
 - `X1 --> X2`: definite cause — $X_1$ is an ancestor of $X_2$ in every equivalent MAG (not necessarily a *direct* effect: the path may run through latent mediators)
-- `X1 <-> X2`: definite hidden common cause ($X_1 \leftrightarrow X_2$)
+- `X1 <-> X2`: neither endpoint is an ancestor of the other under the maintained assumptions
 - `X1 o-> X2`: the $X_1$ endpoint is uncertain; $X_2$ endpoint is definitely an arrowhead
-- `X1 o-o X2`: both endpoints uncertain; could be any of $\to$, $\leftarrow$, $\leftrightarrow$
+- `X1 o-o X2`: each endpoint varies across the class
 
-In practice for economic research: focus first on `<->` edges — these flag definite confounding and tell you where IV or proxy strategies are needed. Then examine `-->` edges — these are causal claims that survive across all statistically equivalent structures.
+A sample mark is an estimate. Its interpretation depends on the validity of the conditional independence decisions and the graph assumptions.
 :::
 
-**When FCI gives wrong answers:** FCI assumes the CI tests are perfectly accurate (no finite-sample error). In practice, with small $n$ or many variables, some false CI decisions propagate through the orientation rules. The reported F1 scores measure adjacencies only. Reversing every arrow preserves the skeleton score. Comparing orientation accuracy requires a separate endpoint metric against the population PAG.
+FCI recovers four of the five adjacencies with
+no extra edge. Its skeleton score is $F_1=8/9$. It misses
+$X_8$–$X_7$. This matters for orientation too. We can replace the
+sample tests with exact separation queries in the generating DAG.
+
+```{julia}
+#| label: oracle-fci
+oracle_ci = (x, y, S, d) -> dsep(true_dag, obs_idx[x], obs_idx[y],
+                                  obs_idx[collect(Int, S)])
+pag_exact = fcialg(n_obs, oracle_ci, data_obs)
+@assert SimpleGraph(pag_exact) == true_obs_skel
+plot_fci_graph_text(pag_exact, obs_labels)
+```
+
+With exact tests we see $X_5\to X_7\leftarrow X_8$ in the generating
+DAG as a collider with arrowheads at $X_7$ in the PAG. The marks
+at $X_5$ and $X_8$ remain open. Losing the $X_8$–$X_7$ edge also
+removes the evidence for the arrowhead at $X_7$ on the $X_5$–$X_7$ edge.
+The skeleton score alone cannot show this change.
 
 ## L-MARVEL Algorithm
 
@@ -270,6 +301,8 @@ f1_lm = f1_score(true_obs_skel, lm_skel)
 
 ::: {.callout-note}
 **L-MARVEL output: skeleton only**
+
+L-MARVEL makes 14 tests and recovers all five adjacencies in this draw.
 
 Unlike FCI, L-MARVEL returns only the **skeleton** — undirected edges with no arrowhead or bidirected marks. This is a deliberate design choice: the recursive removal procedure identifies *adjacencies* efficiently but does not run the full PAG orientation phase.
 
@@ -318,8 +351,11 @@ function evaluate_latent(seed; n_vars=8, n_samples=2000, edge_prob=0.35, n_laten
 
     true_skel = true_mag_skeleton(dag, obs_vars)
 
-    cnt_fci = Ref(0)
-    ci_fci  = (x, y, S, d) -> begin cnt_fci[] += 1; fisher_z(x, y, collect(Int, S), Matrix{Float64}(d), sig) end
+    cnt_fci = Threads.Atomic{Int}(0)
+    ci_fci  = (x, y, S, d) -> begin
+        Threads.atomic_add!(cnt_fci, 1)
+        fisher_z(x, y, collect(Int, S), Matrix{Float64}(d), sig)
+    end
     pag     = fcialg(n_obs, ci_fci, data_obs)
     f1f     = f1_score(true_skel, SimpleGraph(pag))
 
@@ -409,7 +445,25 @@ L-MARVEL's Gaussian MB estimator requires $n > p + 1$ samples. With many variabl
 ::: {.callout-note}
 **Going further: orientation in the latent case**
 
-FCI's PAG output distinguishes definite causes ($\to$), definite hidden common causes ($\leftrightarrow$), and uncertain cases ($\circ$). The PAG can be combined with background knowledge such as temporal ordering to further orient edges before estimation.
+We start with the five adjacencies from exact tests. Each edge can
+point either way or be bidirected. This gives $3^5=243$ candidates.
+Discard graphs with an arrowhead at an ancestor of the opposite endpoint.
+Of the 213 remaining graphs, eight match all
+$\binom{6}{2}2^4=240$ observed separation queries. They agree on
+four arrowheads and two tails. Four endpoints vary.
+
+Suppose $X_2$ precedes $X_5$. This rules out $X_5\to X_2$ and
+leaves four graphs. They all have $X_5\to X_7$. To see why, the
+time order forces an arrowhead at $X_5$ on its edge with $X_2$.
+We know $X_2$ and $X_7$ are separated given $X_5$. Another head
+at $X_5$ would make it a collider and conditioning on it would open
+the path. We therefore need a tail at $X_5$ toward $X_7$.
+
+Now suppose only that $X_8$ precedes $X_7$. All eight graphs remain.
+Four contain $X_8\to X_7$ and four contain $X_8\leftrightarrow X_7$.
+These counts describe possibilities. They assign no probabilities
+to the two orientations.
+
 :::
 
 ## How Much Does Causal Discovery Help in Economics?
@@ -424,13 +478,13 @@ is still missing:
 | True MAG | Latent nodes and their connections |
 | Full DAG | Nothing — this is the goal |
 
-The core econometric question is almost always "what is the causal effect of $X$ on $Y$?" Causal discovery with latent variables does not answer this directly. A definite $X \leftrightarrow Y$ in a PAG tells you confounding exists — but not how to remove it. Without oriented edges you cannot even check whether the effect is identified, let alone estimate it.
+For a causal question we check whether the effect is identified across the compatible graphs. Some ambiguities leave the answer unchanged. Others require additional assumptions or a different design.
 
 **Where these methods do add value in economics:**
 
 1. **Falsifying structural models.** If your model implies $X \perp\!\!\!\perp Z \mid W$, test it. A rejection means the model's independence assumptions are inconsistent with the data — discovery tells you *which* assumptions fail before you commit to a full structural estimation.
 
-2. **Flagging where instruments are needed.** A definite $X \leftrightarrow Y$ in the PAG is a data-driven diagnostic: OLS of $Y$ on $X$ is biased, and you need an instrument, proxy, or natural experiment. Discovery does not supply the instrument but tells you where to look for one.
+2. **Checking proposed directions.** An invariant arrowhead at $X$ on the edge between $X$ and $Y$ rules out $X$ as an ancestor of $Y$. Compare that implication with the timing and mechanism in the application.
 
 3. **High-dimensional variable selection.** With many candidate controls, knowing which pairs are conditionally independent prunes the problem before applying identification strategies. This is most useful in settings with $p > 20$ variables where theory does not specify the full graph.
 

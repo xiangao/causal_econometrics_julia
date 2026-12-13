@@ -501,7 +501,7 @@ window.Quarto = {
 </header>
 
 
-<div id="b813ae00" class="cell" data-execution_count="2">
+<div id="b419a383" class="cell" data-execution_count="2">
 <details open="" class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
@@ -515,15 +515,15 @@ window.Quarto = {
 </div>
 <p>Most chapters so far use one treatment decision. Many real problems are longitudinal. Treatment changes over time, covariates respond to past treatment, and those covariates then affect future treatment. Standard regression adjustment can fail in this setting.</p>
 <blockquote class="blockquote">
-<p><strong>Related reading</strong>: The <a href="https://xiangao.github.io/blog_book/g-estimation.html">g-estimation with time-varying covariates</a> chapter of <em>Topics on Econometrics and Causal Inference</em> derives the identification result and applies the parametric g-formula to a worked binary-treatment example. The LMTP framework for continuous and modified-policy interventions is covered in <a href="https://xiangao.github.io/blog_book/lmtp.html">Longitudinal modified treatment policy (LMTP)</a> and in the <a href="./continuous-treatments.html">Continuous Treatments</a> chapter.</p>
+<p><strong>Related reading</strong>: The <a href="https://xiangao.github.io/blog_book/g-estimation.html">g-estimation with time-varying covariates</a> chapter of <em>Topics on Econometrics and Causal Inference</em> derives the identification result and applies the parametric g-formula to a worked binary-treatment example. The LMTP framework for continuous and modified-policy interventions is covered in <a href="https://xiangao.github.io/blog_book/lmtp.html">Longitudinal modified treatment policy (LMTP)</a> of the same book. See also <a href="./continuous-treatments.html">Continuous Treatments</a>.</p>
 </blockquote>
 <p>The main tools are:</p>
 <ol type="1">
 <li><strong>G-formula</strong>: simulate outcomes under a treatment regime.</li>
-<li><strong>IPTW</strong>: reweight observations by the probability of their treatment history.</li>
+<li><strong>IPTW</strong>: weight each decision by the inverse probability of the action taken given the history so far.</li>
 <li><strong>Marginal structural models</strong>: fit a treatment-history regression in the weighted population.</li>
 </ol>
-<p>For longitudinal TMLE, use R’s <code>ltmle</code> package; there is no Julia equivalent yet. The g-formula and IPTW/MSM translate directly to Julia with <code>GLM.jl</code>.</p>
+<p>We fit the g-formula and the weighted regression with <code>GLM.jl</code>. The <a href="https://xiangao.github.io/causal_econometrics_guide/g-methods.html">R companion</a> also estimates the same contrast by longitudinal TMLE.</p>
 <section id="the-time-varying-confounding-problem" class="level2" data-number="21.1">
 <h2 data-number="21.1" class="anchored" data-anchor-id="the-time-varying-confounding-problem"><span class="header-section-number">21.1</span> The time-varying confounding problem</h2>
 <p>Consider a two-period example:</p>
@@ -537,6 +537,7 @@ window.Quarto = {
 <p><span class="math inline">\(L_1\)</span> is the problem variable. It confounds the effect of <span class="math inline">\(A_1\)</span> on <span class="math inline">\(Y\)</span>, so we would like to adjust for it. But it is also affected by <span class="math inline">\(A_0\)</span>, so adjusting for it blocks part of the effect of <span class="math inline">\(A_0\)</span>. Regression without <span class="math inline">\(L_1\)</span> is confounded; regression with <span class="math inline">\(L_1\)</span> over-controls.</p>
 <section id="simulating-the-failure-of-standard-regression" class="level3" data-number="21.1.1">
 <h3 data-number="21.1.1" class="anchored" data-anchor-id="simulating-the-failure-of-standard-regression"><span class="header-section-number">21.1.1</span> Simulating the failure of standard regression</h3>
+<p>We compare treating everyone twice with treating no one. For 5,000 people we draw a standard normal baseline <span class="math inline">\(L_0\)</span>. At each visit we assign treatment with probability <span class="math inline">\(\operatorname{logit}^{-1}(-0.5+0.8L_t)\)</span>. Between visits we set <span class="math inline">\(L_1=0.5L_0+A_0+U\)</span>. The outcome is <span class="math inline">\(Y=0.5(A_0+A_1+L_1+L_0)+V\)</span>. The two shocks <span class="math inline">\(U\)</span> and <span class="math inline">\(V\)</span> are independent standard normal draws, independent of baseline and the random draws used to assign treatment. The contrast is 1.5. Each treatment contributes 0.5 directly, and the first adds another 0.5 through <span class="math inline">\(L_1\)</span>.</p>
 <div id="dgp" class="cell" data-cache="true" data-execution_count="3">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -575,7 +576,7 @@ Naive (with L1): A0=0.474, A1=0.478, total=0.951</code></pre>
 </div>
 <p>Neither regression recovers the true total effect:</p>
 <ul>
-<li>Excluding <span class="math inline">\(L_1\)</span> leaves <span class="math inline">\(L_1 \to A_1\)</span> confounding that biases <span class="math inline">\(A_1\)</span>.</li>
+<li>Excluding <span class="math inline">\(L_1\)</span> leaves the path <span class="math inline">\(A_1 \leftarrow L_1 \to Y\)</span> open.</li>
 <li>Including <span class="math inline">\(L_1\)</span> blocks the <span class="math inline">\(A_0 \to L_1 \to Y\)</span> pathway, so the coefficient on <span class="math inline">\(A_0\)</span> now measures only the <em>direct</em> effect, not the total effect.</li>
 </ul>
 <p>This is exactly the setting g-methods were designed for.</p>
@@ -584,12 +585,13 @@ Naive (with L1): A0=0.474, A1=0.478, total=0.951</code></pre>
 </section>
 <section id="parametric-g-formula" class="level2" data-number="21.2">
 <h2 data-number="21.2" class="anchored" data-anchor-id="parametric-g-formula"><span class="header-section-number">21.2</span> Parametric g-formula</h2>
-<p>The g-formula identifies the mean outcome under a fixed regime <span class="math inline">\(\bar a\)</span> under three assumptions. Consistency: a unit that follows <span class="math inline">\(\bar a\)</span> has outcome <span class="math inline">\(Y(\bar a)\)</span>. Sequential exchangeability: at each time <span class="math inline">\(t\)</span>, <span class="math inline">\(Y(\bar a) \perp A_t \mid \bar A_{t-1} = \bar a_{t-1}, \bar L_t\)</span>. Positivity: every history that occurs under the regime has a positive probability of receiving the next treatment the regime assigns. In the simulation the first two hold by construction, since <span class="math inline">\(L_0\)</span> and <span class="math inline">\(L_1\)</span> are the only causes of treatment. The g-formula then writes the mean outcome under the regime as:</p>
+<p>We need three assumptions to identify the mean under a fixed regime <span class="math inline">\(\bar a\)</span>. Consistency means that a unit following <span class="math inline">\(\bar a\)</span> has outcome <span class="math inline">\(Y(\bar a)\)</span>. Sequential exchangeability requires <span class="math inline">\(Y(\bar a)\perp A_t\mid\bar A_{t-1}=\bar a_{t-1},\bar L_t\)</span> at each decision. Positivity requires a positive probability of the prescribed action at almost every history reached under that regime. Here the assignments use independent random draws given the current covariates, and both logistic probabilities lie strictly between zero and one.</p>
+<p>The g-formula averages the conditional outcome mean over the covariate histories generated under the regime.</p>
 <p><span id="eq-g-methods-1"><span class="math display">\[
 \mathbb{E}[Y(\bar a)] = \sum_{\bar l} \mathbb{E}[Y \mid \bar a, \bar l]
 \prod_{t=0}^{K} f(l_t \mid \bar a_{t-1}, \bar l_{t-1}),
 \tag{21.1}\]</span></span></p>
-<p>where <span class="math inline">\(\bar a=(a_0,a_1,\ldots,a_K)\)</span> is a treatment regime and <span class="math inline">\(\bar l\)</span> is the covariate history. In practice we fit models for the time-varying covariates and the outcome, then simulate the data under the treatment regime.</p>
+<p>Here <span class="math inline">\(\bar a=(a_0,\ldots,a_K)\)</span> is the treatment regime and <span class="math inline">\(\bar l\)</span> the covariate history. We integrate over continuous covariates. In this example we average the outcome regression at <span class="math inline">\((a_0,a_1)\)</span> over <span class="math inline">\(L_1\)</span> given <span class="math inline">\(L_0,A_0=a_0\)</span>, then over the original baseline distribution. The first distribution includes people who later took either action. We fit both regressions on the full sample. Estimation also depends on how well these models approximate the relevant conditional means.</p>
 <div id="gformula" class="cell" data-cache="true" data-execution_count="4">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -623,15 +625,31 @@ Naive (with L1): A0=0.474, A1=0.478, total=0.951</code></pre>
 <pre><code>G-formula estimate (always vs never): 1.483  (true = 1.500)</code></pre>
 </div>
 </div>
-<p>The important step is simulating <span class="math inline">\(L_1\)</span> under the counterfactual treatment. We do not condition on the observed <span class="math inline">\(L_1\)</span>, because observed <span class="math inline">\(L_1\)</span> is partly a consequence of observed treatment.</p>
-<p>The g-formula can handle other regimes too. For example, treat only at <span class="math inline">\(t=0\)</span>:</p>
-<div id="gformula-partial" class="cell" data-cache="true" data-execution_count="5">
+<p>With treatment and baseline fixed, the fitted outcome mean is affine in <span class="math inline">\(L_1\)</span>. We can therefore substitute its fitted conditional mean exactly. An interaction <span class="math inline">\(L_1 A_1\)</span> would preserve this property. With a quadratic term <span class="math inline">\(cL_1^2\)</span> we would also need to add <span class="math inline">\(c\,\mathrm{Var}(L_1\mid L_0,A_0)\)</span>.</p>
+<div id="gformula-exact" class="cell" data-execution_count="5">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">Random</span>.<span class="fu">seed!</span>(<span class="fl">99</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>E_Y10 <span class="op">=</span> <span class="fu">g_compute</span>(<span class="fl">1.0</span>, <span class="fl">0.0</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Effect of treating only at t=0: %.3f  (true = 1.0)</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        E_Y10 <span class="op">-</span> E_Y00)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">regime_mean</span>(a0, a1)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    history <span class="op">=</span> <span class="fu">DataFrame</span>(L0 <span class="op">=</span> L0, A0 <span class="op">=</span> <span class="fu">fill</span>(a0, n), A1 <span class="op">=</span> <span class="fu">fill</span>(a1, n))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    history.L1 <span class="op">=</span> <span class="fu">predict</span>(mod_L1, history)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mean</span>(<span class="fu">predict</span>(mod_Y, history))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>g_exact <span class="op">=</span> <span class="fu">regime_mean</span>(<span class="fl">1.0</span>, <span class="fl">1.0</span>) <span class="op">-</span> <span class="fu">regime_mean</span>(<span class="fl">0.0</span>, <span class="fl">0.0</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Mean substitution: %.3f</span><span class="sc">\n</span><span class="st">"</span>, g_exact)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Mean substitution: 1.485</code></pre>
+</div>
+</div>
+<p>Substitution gives 1.485. The simulated estimate of 1.483 differs because we used a finite number of draws. Keeping each person’s observed <span class="math inline">\(L_1\)</span> fixed would block the effect of <span class="math inline">\(A_0\)</span> through <span class="math inline">\(L_1\)</span>.</p>
+<p>The g-formula can handle other regimes too. For example, treat only at <span class="math inline">\(t=0\)</span>:</p>
+<div id="gformula-partial" class="cell" data-cache="true" data-execution_count="6">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">Random</span>.<span class="fu">seed!</span>(<span class="fl">99</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>E_Y10 <span class="op">=</span> <span class="fu">g_compute</span>(<span class="fl">1.0</span>, <span class="fl">0.0</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Effect of treating only at t=0: %.3f  (true = 1.0)</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        E_Y10 <span class="op">-</span> E_Y00)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Effect of treating only at t=0: 1.005  (true = 1.0)</code></pre>
@@ -645,61 +663,62 @@ Naive (with L1): A0=0.474, A1=0.478, total=0.951</code></pre>
 SW_i = \prod_{t=0}^{K} \frac{f(A_t \mid \bar A_{t-1})}{f(A_t \mid \bar A_{t-1}, \bar L_{t})}.
 \tag{21.2}\]</span></span></p>
 <p>The numerator uses treatment history only. The denominator also conditions on the covariate history up to and including <span class="math inline">\(L_t\)</span> — the covariates measured just before <span class="math inline">\(A_t\)</span>. (Skipping <span class="math inline">\(L_t\)</span> would leave the <span class="math inline">\(L_t \to A_t\)</span> confounding intact in the pseudo-population.)</p>
-<div id="iptw" class="cell" data-cache="true" data-execution_count="6">
+<p>Under overlap and the true assignment probabilities, the stabilized weights have mean one. The unstabilized weights have mean four, one unit per treatment history. With finite second moments, stabilization weakly reduces variance on those original scales. If we rescale both sets to mean one, the ordering can reverse. Neither comparison alone determines the precision of our estimate.</p>
+<div id="iptw" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Numerator: P(A0) and P(A1 | A0)</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>n0 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A0 <span class="op">~</span> <span class="fl">1</span>),  df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>n1 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A1 <span class="op">~</span> A0), df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Denominator: P(A0 | L0) and P(A1 | A0, L0, L1)</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>d0 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A0 <span class="op">~</span> L0),           df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>d1 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A1 <span class="op">~</span> A0 <span class="op">+</span> L0 <span class="op">+</span> L1), df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>p_n0 <span class="op">=</span> <span class="fu">predict</span>(n0); p_n1 <span class="op">=</span> <span class="fu">predict</span>(n1)</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>p_d0 <span class="op">=</span> <span class="fu">predict</span>(d0); p_d1 <span class="op">=</span> <span class="fu">predict</span>(d1)</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Probability of the OBSERVED treatment at each time</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>w0_num <span class="op">=</span> <span class="fu">ifelse</span>.(df.A0 <span class="op">.==</span> <span class="fl">1</span>, p_n0, <span class="fl">1</span> <span class="op">.-</span> p_n0)</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>w0_den <span class="op">=</span> <span class="fu">ifelse</span>.(df.A0 <span class="op">.==</span> <span class="fl">1</span>, p_d0, <span class="fl">1</span> <span class="op">.-</span> p_d0)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>w1_num <span class="op">=</span> <span class="fu">ifelse</span>.(df.A1 <span class="op">.==</span> <span class="fl">1</span>, p_n1, <span class="fl">1</span> <span class="op">.-</span> p_n1)</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>w1_den <span class="op">=</span> <span class="fu">ifelse</span>.(df.A1 <span class="op">.==</span> <span class="fl">1</span>, p_d1, <span class="fl">1</span> <span class="op">.-</span> p_d1)</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>sw <span class="op">=</span> (w0_num <span class="op">.*</span> w1_num) <span class="op">./</span> (w0_den <span class="op">.*</span> w1_den)</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Weight summary: min=%.3f, mean=%.3f, max=%.3f</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>        <span class="fu">minimum</span>(sw), <span class="fu">mean</span>(sw), <span class="fu">maximum</span>(sw))</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Trim extreme weights at 99th percentile. Semicolon: without it this is the</span></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co"># cell's last expression and Jupyter dumps all 5000 weights into the page.</span></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>sw_trim <span class="op">=</span> <span class="fu">min</span>.(sw, <span class="fu">quantile</span>(sw, <span class="fl">0.99</span>));</span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"After trimming at the 99th percentile: max=%.3f</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">maximum</span>(sw_trim))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Numerator: P(A0) and P(A1 | A0)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>n0 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A0 <span class="op">~</span> <span class="fl">1</span>),  df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>n1 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A1 <span class="op">~</span> A0), df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Denominator: P(A0 | L0) and P(A1 | A0, L0, L1)</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>d0 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A0 <span class="op">~</span> L0),           df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>d1 <span class="op">=</span> <span class="fu">glm</span>(<span class="pp">@formula</span>(A1 <span class="op">~</span> A0 <span class="op">+</span> L0 <span class="op">+</span> L1), df, <span class="fu">Binomial</span>(), <span class="fu">LogitLink</span>())</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>p_n0 <span class="op">=</span> <span class="fu">predict</span>(n0); p_n1 <span class="op">=</span> <span class="fu">predict</span>(n1)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>p_d0 <span class="op">=</span> <span class="fu">predict</span>(d0); p_d1 <span class="op">=</span> <span class="fu">predict</span>(d1)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Probability of the OBSERVED treatment at each time</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>w0_num <span class="op">=</span> <span class="fu">ifelse</span>.(df.A0 <span class="op">.==</span> <span class="fl">1</span>, p_n0, <span class="fl">1</span> <span class="op">.-</span> p_n0)</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>w0_den <span class="op">=</span> <span class="fu">ifelse</span>.(df.A0 <span class="op">.==</span> <span class="fl">1</span>, p_d0, <span class="fl">1</span> <span class="op">.-</span> p_d0)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>w1_num <span class="op">=</span> <span class="fu">ifelse</span>.(df.A1 <span class="op">.==</span> <span class="fl">1</span>, p_n1, <span class="fl">1</span> <span class="op">.-</span> p_n1)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>w1_den <span class="op">=</span> <span class="fu">ifelse</span>.(df.A1 <span class="op">.==</span> <span class="fl">1</span>, p_d1, <span class="fl">1</span> <span class="op">.-</span> p_d1)</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>sw <span class="op">=</span> (w0_num <span class="op">.*</span> w1_num) <span class="op">./</span> (w0_den <span class="op">.*</span> w1_den)</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Weight summary: min=%.3f, mean=%.3f, max=%.3f</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>        <span class="fu">minimum</span>(sw), <span class="fu">mean</span>(sw), <span class="fu">maximum</span>(sw))</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Cap the weights and retain everyone.</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>cutoff <span class="op">=</span> <span class="fu">quantile</span>(sw, <span class="fl">0.99</span>)</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>sw_cap <span class="op">=</span> <span class="fu">min</span>.(sw, cutoff)</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Capped %d weights at %.3f</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">count</span>(<span class="fu">&gt;</span>(cutoff), sw), cutoff)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Weight summary: min=0.284, mean=1.000, max=13.489
-After trimming at the 99th percentile: max=3.370</code></pre>
+Capped 50 weights at 3.370</code></pre>
 </div>
 </div>
 </section>
 <section id="marginal-structural-models" class="level2" data-number="21.4">
 <h2 data-number="21.4" class="anchored" data-anchor-id="marginal-structural-models"><span class="header-section-number">21.4</span> Marginal structural models</h2>
 <p>With stabilized weights, the marginal structural model is a weighted regression of <span class="math inline">\(Y\)</span> on treatment history:</p>
-<div id="cell-msm" class="cell" data-cache="true" data-execution_count="7">
+<div id="cell-msm" class="cell" data-cache="true" data-execution_count="8">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>df.sw <span class="op">=</span> sw_trim</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>msm_fit <span class="op">=</span> <span class="fu">lm</span>(<span class="pp">@formula</span>(Y <span class="op">~</span> A0 <span class="op">+</span> A1), df, wts <span class="op">=</span> df.sw)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co"># display(), not println() -- see the note in the heterogeneous-effects chapter:</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co"># println() on a CoefTable prints the raw constructor, not the table.</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">display</span>(<span class="fu">coeftable</span>(msm_fit))</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">MSM total effect (always vs never): %.3f  (true = 1.500)</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">coef</span>(msm_fit)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(msm_fit)[<span class="fl">3</span>])</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co"># For comparison: the untrimmed weights</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>df.sw_u <span class="op">=</span> sw</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>msm_untrimmed <span class="op">=</span> <span class="fu">lm</span>(<span class="pp">@formula</span>(Y <span class="op">~</span> A0 <span class="op">+</span> A1), df, wts <span class="op">=</span> df.sw_u)</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Untrimmed MSM total effect:         %.3f</span><span class="sc">\n</span><span class="st">"</span>,</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">coef</span>(msm_untrimmed)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(msm_untrimmed)[<span class="fl">3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>df.sw <span class="op">=</span> sw_cap</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>msm_fit <span class="op">=</span> <span class="fu">lm</span>(<span class="pp">@formula</span>(Y <span class="op">~</span> A0 <span class="op">+</span> A1), df, wts <span class="op">=</span> df.sw)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># display(), not println() -- see the note in the heterogeneous-effects chapter:</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co"># println() on a CoefTable prints the raw constructor, not the table.</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="fu">display</span>(<span class="fu">coeftable</span>(msm_fit))</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">MSM total effect (always vs never): %.3f  (true = 1.500)</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">coef</span>(msm_fit)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(msm_fit)[<span class="fl">3</span>])</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="co"># For comparison: the uncapped weights</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>df.sw_u <span class="op">=</span> sw</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>msm_untrimmed <span class="op">=</span> <span class="fu">lm</span>(<span class="pp">@formula</span>(Y <span class="op">~</span> A0 <span class="op">+</span> A1), df, wts <span class="op">=</span> df.sw_u)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Uncapped MSM total effect:         %.3f</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">coef</span>(msm_untrimmed)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(msm_untrimmed)[<span class="fl">3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="msm" class="cell-output cell-output-display cell-output-markdown">
 <table class="caption-top table table-sm table-striped small">
@@ -757,72 +776,42 @@ After trimming at the 99th percentile: max=3.370</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 MSM total effect (always vs never): 1.593  (true = 1.500)
-Untrimmed MSM total effect:         1.486</code></pre>
+Uncapped MSM total effect:         1.486</code></pre>
 </div>
 </div>
-<p>The weighted population is constructed so treatment is no longer associated with past covariates. That is why the MSM targets the total effect. Note the trimmed estimate sits a little above the truth while the untrimmed one is closer: the untrimmed analysis targets the regime contrast under the stated models. Capping changes balance and can change that target. This draw measures the change in the estimate. Repeated samples are needed to quantify bias or variance.</p>
-</section>
-<section id="hernán-style-g-estimation-when-to-use-which" class="level2" data-number="21.5">
-<h2 data-number="21.5" class="anchored" data-anchor-id="hernán-style-g-estimation-when-to-use-which"><span class="header-section-number">21.5</span> Hernán-style g-estimation: when to use which</h2>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Estimator</th>
-<th>Strengths</th>
-<th>Weaknesses</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>G-formula</strong></td>
-<td>Handles arbitrary regimes; transparent</td>
-<td>Sensitive to model misspecification on <span class="math inline">\(L_t\)</span> and <span class="math inline">\(Y\)</span></td>
-</tr>
-<tr class="even">
-<td><strong>IPTW + MSM</strong></td>
-<td>Simple, intuitive; valid with correct propensity model</td>
-<td>Variance large with extreme weights</td>
-</tr>
-</tbody>
-</table>
-<p>In practice, reporting both is useful. Agreement is reassuring; disagreement suggests model misspecification in at least one of them.</p>
-<p>For longitudinal TMLE, use R’s <code>ltmle</code> package. A Julia port would be useful but does not exist yet.</p>
-</section>
-<section id="a-robustness-check-g-formula-with-covariates-only" class="level2" data-number="21.6">
-<h2 data-number="21.6" class="anchored" data-anchor-id="a-robustness-check-g-formula-with-covariates-only"><span class="header-section-number">21.6</span> A robustness check: g-formula with covariates only</h2>
-<p>Even without IPTW + MSM, the g-formula is a useful check on standard regression. If standard regression and the g-formula disagree, that gap is a warning about time-varying confounding.</p>
-<div id="comparison" class="cell" data-cache="true" data-execution_count="8">
+<p>The regime means in this simulation have an early-treatment coefficient of 1 and a late-treatment coefficient of 0.5. Holding <span class="math inline">\(A_1\)</span> fixed, <span class="math inline">\(A_0\)</span> raises <span class="math inline">\(L_1\)</span> by one unit. That path adds 0.5 to the direct effect of 0.5. The model above fits separate main effects. We can drop the additive restriction by comparing the two weighted history means directly.</p>
+<div id="history-means" class="cell" data-execution_count="9">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="bu">Random</span>.<span class="fu">seed!</span>(<span class="fl">123</span>)</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>g_total <span class="op">=</span> E_Y11 <span class="op">-</span> E_Y00</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>msm_total <span class="op">=</span> <span class="fu">coef</span>(msm_fit)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(msm_fit)[<span class="fl">3</span>]</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"%-30s %.3f</span><span class="sc">\n</span><span class="st">"</span>, <span class="st">"True total effect:"</span>, <span class="fl">1.5</span>)</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"%-30s %.3f  (wrong)</span><span class="sc">\n</span><span class="st">"</span>, <span class="st">"Standard regression (no L1):"</span>,</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="fu">coef</span>(naive_no_L1)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(naive_no_L1)[<span class="fl">3</span>])</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"%-30s %.3f  (wrong)</span><span class="sc">\n</span><span class="st">"</span>, <span class="st">"Standard regression (with L1):"</span>,</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="fu">coef</span>(naive_with_L1)[<span class="fl">2</span>] <span class="op">+</span> <span class="fu">coef</span>(naive_with_L1)[<span class="fl">3</span>])</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"%-30s %.3f  (correct)</span><span class="sc">\n</span><span class="st">"</span>, <span class="st">"G-formula:"</span>, g_total)</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"%-30s %.3f  (correct)</span><span class="sc">\n</span><span class="st">"</span>, <span class="st">"MSM (IPTW):"</span>, msm_total)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">history_mean</span>(a, w)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    i <span class="op">=</span> (A0 <span class="op">.==</span> a) <span class="op">.&amp;</span> (A1 <span class="op">.==</span> a)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dot</span>(w[i], Y[i]) <span class="op">/</span> <span class="fu">sum</span>(w[i])</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (name, w, fit) <span class="kw">in</span> [(<span class="st">"Uncapped"</span>, sw, msm_untrimmed),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>                       (<span class="st">"Capped"</span>, sw_cap, msm_fit)]</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    direct <span class="op">=</span> <span class="fu">history_mean</span>(<span class="fl">1</span>, w) <span class="op">-</span> <span class="fu">history_mean</span>(<span class="fl">0</span>, w)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"%s: additive %.3f, unrestricted %.3f</span><span class="sc">\n</span><span class="st">"</span>,</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>            name, <span class="fu">sum</span>(<span class="fu">coef</span>(fit)[<span class="fl">2</span><span class="op">:</span><span class="fl">3</span>]), direct)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>True total effect:             1.500
-Standard regression (no L1):   1.794  (wrong)
-Standard regression (with L1): 0.951  (wrong)
-G-formula:                     1.483  (correct)
-MSM (IPTW):                    1.593  (correct)</code></pre>
+<pre><code>Uncapped: additive 1.486, unrestricted 1.473
+Capped: additive 1.593, unrestricted 1.584</code></pre>
 </div>
 </div>
-<p>The standard regressions are wrong in opposite directions; the g-methods both recover the truth. When standard and g-formula estimates diverge, the divergence is the bias.</p>
+<p>Capping 50 weights at 3.370 raises the additive estimate from 1.486 to 1.593. Without the additive restriction the estimates are 1.473 and 1.584. The regression table treats the weights as given. To account for their estimation in a bootstrap we resample people, refit all four treatment models, recompute the cutoff and refit the regression.</p>
+<p>Why can capping change the target? Under the true assignment probabilities, uncapped stabilization balances current treatment across covariate histories given past treatment. In this simulation let <span class="math inline">\(e_h\)</span> be the probability of treatment history <span class="math inline">\(h\)</span> given baseline and the shock to <span class="math inline">\(L_1\)</span>, and let <span class="math inline">\(q_h\)</span> be its marginal probability. With cap <span class="math inline">\(c\)</span>, the weighted mass factor becomes <span class="math display">\[
+e_h\min(q_h/e_h,c)=q_h\min(1,ce_h/q_h).
+\]</span></p>
+<p>Capping reduces the contribution of covariate profiles where the history was unlikely. Both assignment probabilities increase with baseline, and the second increases with the shock. Both variables raise the outcome. The cap therefore raises the population mean among those always treated and lowers it among those never treated. The additive regression imposes a further restriction. The size of the change above describes this sample.</p>
 </section>
-<section id="when-to-reach-for-these-methods" class="level2" data-number="21.7">
-<h2 data-number="21.7" class="anchored" data-anchor-id="when-to-reach-for-these-methods"><span class="header-section-number">21.7</span> When to reach for these methods</h2>
+<section id="comparing-the-estimates" class="level2" data-number="21.5">
+<h2 data-number="21.5" class="anchored" data-anchor-id="comparing-the-estimates"><span class="header-section-number">21.5</span> Comparing the estimates</h2>
+<p>The two standard regressions give 1.794 and 0.951. The g-formula gives 1.483 and the uncapped MSM gives 1.486 against a true contrast of 1.5. The difference between two estimates in one sample cannot measure bias. We need adequate models for the covariate and outcome distributions for the g-formula, and for treatment probabilities and the regime means for the weighted regression.</p>
+<p>The R companion fits longitudinal TMLE on a separate draw. The two regime means use the same people. If <span class="math inline">\(D_1\)</span> and <span class="math inline">\(D_0\)</span> are their influence values, the contrast standard error is <span class="math inline">\(\mathrm{sd}(D_1-D_0)/\sqrt n\)</span>. A floor on cumulative treatment probabilities differs from our cap on stabilized weights. Suppose the two action probabilities are 0.5 and 0.01. Flooring their product at 0.01 changes the implied second probability from 0.01 to <span class="math inline">\(0.01/0.5=0.02\)</span>. The last residual receives half its intended weight. At each decision the population argument needs a correct outcome regression or a correct treatment probability as used in the weights. Valid intervals also require control of estimation and targeting errors.</p>
+</section>
+<section id="when-to-reach-for-these-methods" class="level2" data-number="21.6">
+<h2 data-number="21.6" class="anchored" data-anchor-id="when-to-reach-for-these-methods"><span class="header-section-number">21.6</span> When to reach for these methods</h2>
 <p>Use g-methods when:</p>
 <ol type="1">
 <li>There is a time-varying confounder <span class="math inline">\(L_t\)</span> that is affected by past treatment <span class="math inline">\(A_{t-1}\)</span> and itself affects subsequent treatment <span class="math inline">\(A_t\)</span>.</li>
@@ -831,14 +820,14 @@ MSM (IPTW):                    1.593  (correct)</code></pre>
 <p>This includes many clinical follow-up studies and longitudinal studies of education or labor-market policies.</p>
 <p>For a one-shot treatment, the methods from the <a href="./estimation.html">Estimation</a> and <a href="./nonparametric.html">Nonparametric Causal Methods</a> chapters are sufficient. The added complexity of g-methods is only justified when the time-varying confounder problem is present.</p>
 </section>
-<section id="summary" class="level2" data-number="21.8">
-<h2 data-number="21.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">21.8</span> Summary</h2>
+<section id="summary" class="level2" data-number="21.7">
+<h2 data-number="21.7" class="anchored" data-anchor-id="summary"><span class="header-section-number">21.7</span> Summary</h2>
 <ul>
-<li>Standard regression fails when a time-varying confounder is itself affected by past treatment.</li>
-<li>G-formula simulates outcomes under treatment regimes.</li>
-<li>IPTW + MSM reweights the population and then fits a weighted treatment history model.</li>
-<li>Longitudinal TMLE is best handled in R’s <code>ltmle</code> package for now.</li>
-<li>Disagreement across estimators is useful information, not just a nuisance.</li>
+<li><p>Adjusting directly for a treatment-affected confounder can block part of the effect.</p></li>
+<li><p>The g-formula averages over covariates under each regime.</p></li>
+<li><p>IPTW reweights treatment histories. A cap can change the target.</p></li>
+<li><p>Longitudinal TMLE combines outcome and treatment regressions.</p></li>
+<li><p>Disagreement across estimators is useful information, not just a nuisance.</p></li>
 </ul>
 
 

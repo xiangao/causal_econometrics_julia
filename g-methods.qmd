@@ -33,18 +33,19 @@ regression adjustment can fail in this setting.
 > worked binary-treatment example. The LMTP framework for continuous and
 > modified-policy interventions is covered in
 > [Longitudinal modified treatment policy (LMTP)](https://xiangao.github.io/blog_book/lmtp.html)
-> and in the [Continuous Treatments](continuous-treatments.qmd) chapter.
+> of the same book. See also [Continuous Treatments](continuous-treatments.qmd).
 
 The main tools are:
 
 1. **G-formula**: simulate outcomes under a treatment regime.
-2. **IPTW**: reweight observations by the probability of their treatment
-   history.
+2. **IPTW**: weight each decision by the inverse probability of the action
+   taken given the history so far.
 3. **Marginal structural models**: fit a treatment-history regression in the
    weighted population.
 
-For longitudinal TMLE, use R's `ltmle` package; there is no Julia equivalent
-yet. The g-formula and IPTW/MSM translate directly to Julia with `GLM.jl`.
+We fit the g-formula and the weighted regression with `GLM.jl`. The
+[R companion](https://xiangao.github.io/causal_econometrics_guide/g-methods.html)
+also estimates the same contrast by longitudinal TMLE.
 
 ## The time-varying confounding problem
 
@@ -63,6 +64,15 @@ adjusting for it blocks part of the effect of $A_0$. Regression without
 $L_1$ is confounded; regression with $L_1$ over-controls.
 
 ### Simulating the failure of standard regression
+
+We compare treating everyone twice with treating no one. For 5,000
+people we draw a standard normal baseline $L_0$. At each visit we assign
+treatment with probability $\operatorname{logit}^{-1}(-0.5+0.8L_t)$.
+Between visits we set $L_1=0.5L_0+A_0+U$. The outcome is
+$Y=0.5(A_0+A_1+L_1+L_0)+V$. The two shocks $U$ and $V$ are independent
+standard normal draws, independent of baseline and the random draws
+used to assign treatment. The contrast is 1.5. Each treatment contributes
+0.5 directly, and the first adds another 0.5 through $L_1$.
 
 ```{julia}
 #| label: dgp
@@ -97,7 +107,7 @@ naive_with_L1 = lm(@formula(Y ~ A0 + A1 + L0 + L1), df)
 
 Neither regression recovers the true total effect:
 
-- Excluding $L_1$ leaves $L_1 \to A_1$ confounding that biases $A_1$.
+- Excluding $L_1$ leaves the path $A_1 \leftarrow L_1 \to Y$ open.
 - Including $L_1$ blocks the $A_0 \to L_1 \to Y$ pathway, so the
   coefficient on $A_0$ now measures only the *direct* effect, not the
   total effect.
@@ -114,24 +124,30 @@ of *Topics on Econometrics and Causal Inference* works through it.
 
 ## Parametric g-formula
 
-The g-formula identifies the mean outcome under a fixed regime $\bar a$ under
-three assumptions. Consistency: a unit that follows $\bar a$ has outcome
-$Y(\bar a)$. Sequential exchangeability: at each time $t$,
-$Y(\bar a) \perp A_t \mid \bar A_{t-1} = \bar a_{t-1}, \bar L_t$. Positivity: every
-history that occurs under the regime has a positive probability of receiving the
-next treatment the regime assigns. In the simulation the first two hold by
-construction, since $L_0$ and $L_1$ are the only causes of treatment. The
-g-formula then writes the mean outcome under the regime as:
+We need three assumptions to identify the mean under a fixed regime
+$\bar a$. Consistency means that a unit following $\bar a$ has outcome
+$Y(\bar a)$. Sequential exchangeability requires
+$Y(\bar a)\perp A_t\mid\bar A_{t-1}=\bar a_{t-1},\bar L_t$ at each decision.
+Positivity requires a positive probability of the prescribed action at
+almost every history reached under that regime. Here the assignments
+use independent random draws given the current covariates, and both
+logistic probabilities lie strictly between zero and one.
+
+The g-formula averages the conditional outcome mean over the covariate
+histories generated under the regime.
 
 $$
 \mathbb{E}[Y(\bar a)] = \sum_{\bar l} \mathbb{E}[Y \mid \bar a, \bar l]
 \prod_{t=0}^{K} f(l_t \mid \bar a_{t-1}, \bar l_{t-1}),
 $$ {#eq-g-methods-1}
 
-where $\bar a=(a_0,a_1,\ldots,a_K)$ is a treatment regime and $\bar l$ is
-the covariate history. In practice we fit models for the time-varying
-covariates and the outcome, then simulate the data under the treatment
-regime.
+Here $\bar a=(a_0,\ldots,a_K)$ is the treatment regime and $\bar l$ the
+covariate history. We integrate over continuous covariates. In this
+example we average the outcome regression at $(a_0,a_1)$ over $L_1$
+given $L_0,A_0=a_0$, then over the original baseline distribution.
+The first distribution includes people who later took either action.
+We fit both regressions on the full sample. Estimation also depends on
+how well these models approximate the relevant conditional means.
 
 ```{julia}
 #| label: gformula
@@ -164,9 +180,25 @@ E_Y00 = g_compute(0.0, 0.0)
         E_Y11 - E_Y00)
 ```
 
-The important step is simulating $L_1$ under the counterfactual treatment.
-We do not condition on the observed $L_1$, because observed $L_1$ is partly
-a consequence of observed treatment.
+With treatment and baseline fixed, the fitted outcome mean is affine
+in $L_1$. We can therefore substitute its fitted conditional mean exactly.
+An interaction $L_1 A_1$ would preserve this property. With a quadratic
+term $cL_1^2$ we would also need to add $c\,\mathrm{Var}(L_1\mid L_0,A_0)$.
+
+```{julia}
+#| label: gformula-exact
+function regime_mean(a0, a1)
+    history = DataFrame(L0 = L0, A0 = fill(a0, n), A1 = fill(a1, n))
+    history.L1 = predict(mod_L1, history)
+    mean(predict(mod_Y, history))
+end
+g_exact = regime_mean(1.0, 1.0) - regime_mean(0.0, 0.0)
+@printf("Mean substitution: %.3f\n", g_exact)
+```
+
+Substitution gives 1.485. The simulated estimate of 1.483 differs because
+we used a finite number of draws. Keeping each person's observed $L_1$
+fixed would block the effect of $A_0$ through $L_1$.
 
 The g-formula can handle other regimes too. For example, treat only at
 $t=0$:
@@ -195,6 +227,13 @@ on the covariate history up to and including $L_t$ — the covariates measured
 just before $A_t$. (Skipping $L_t$ would leave the $L_t \to A_t$ confounding
 intact in the pseudo-population.)
 
+Under overlap and the true assignment probabilities, the stabilized
+weights have mean one. The unstabilized weights have mean four, one
+unit per treatment history. With finite second moments, stabilization
+weakly reduces variance on those original scales. If we rescale both
+sets to mean one, the ordering can reverse. Neither comparison alone
+determines the precision of our estimate.
+
 ```{julia}
 #| label: iptw
 #| cache: true
@@ -220,10 +259,11 @@ sw = (w0_num .* w1_num) ./ (w0_den .* w1_den)
 @printf("Weight summary: min=%.3f, mean=%.3f, max=%.3f\n",
         minimum(sw), mean(sw), maximum(sw))
 
-# Trim extreme weights at 99th percentile. Semicolon: without it this is the
-# cell's last expression and Jupyter dumps all 5000 weights into the page.
-sw_trim = min.(sw, quantile(sw, 0.99));
-@printf("After trimming at the 99th percentile: max=%.3f\n", maximum(sw_trim))
+# Cap the weights and retain everyone.
+cutoff = quantile(sw, 0.99)
+sw_cap = min.(sw, cutoff)
+@printf("Capped %d weights at %.3f\n", count(>(cutoff), sw), cutoff)
+
 ```
 
 ## Marginal structural models
@@ -235,7 +275,7 @@ regression of $Y$ on treatment history:
 #| label: msm
 #| cache: true
 
-df.sw = sw_trim
+df.sw = sw_cap
 msm_fit = lm(@formula(Y ~ A0 + A1), df, wts = df.sw)
 
 # display(), not println() -- see the note in the heterogeneous-effects chapter:
@@ -244,57 +284,75 @@ display(coeftable(msm_fit))
 @printf("\nMSM total effect (always vs never): %.3f  (true = 1.500)\n",
         coef(msm_fit)[2] + coef(msm_fit)[3])
 
-# For comparison: the untrimmed weights
+# For comparison: the uncapped weights
 df.sw_u = sw
 msm_untrimmed = lm(@formula(Y ~ A0 + A1), df, wts = df.sw_u)
-@printf("Untrimmed MSM total effect:         %.3f\n",
+@printf("Uncapped MSM total effect:         %.3f\n",
         coef(msm_untrimmed)[2] + coef(msm_untrimmed)[3])
 ```
 
-The weighted population is constructed so treatment is no longer associated
-with past covariates. That is why the MSM targets the total effect. Note the
-trimmed estimate sits a little above the truth while the untrimmed one is
-closer: the untrimmed analysis targets the regime contrast under the stated models. Capping changes balance and can change that target. This draw measures the change in the estimate. Repeated samples are needed to quantify bias or variance.
-
-## Hernán-style g-estimation: when to use which
-
-| Estimator | Strengths | Weaknesses |
-|---|---|---|
-| **G-formula** | Handles arbitrary regimes; transparent | Sensitive to model misspecification on $L_t$ and $Y$ |
-| **IPTW + MSM** | Simple, intuitive; valid with correct propensity model | Variance large with extreme weights |
-
-In practice, reporting both is useful. Agreement is reassuring; disagreement
-suggests model misspecification in at least one of them.
-
-For longitudinal TMLE, use R's `ltmle` package. A Julia port would be useful
-but does not exist yet.
-
-## A robustness check: g-formula with covariates only
-
-Even without IPTW + MSM, the g-formula is a useful check on standard
-regression. If standard regression and the g-formula disagree, that gap is a
-warning about time-varying confounding.
+The regime means in this simulation have an early-treatment coefficient
+of 1 and a late-treatment coefficient of 0.5. Holding $A_1$ fixed, $A_0$
+raises $L_1$ by one unit. That path adds 0.5 to the direct effect of 0.5.
+The model above fits separate main effects. We can drop the additive
+restriction by comparing the two weighted history means directly.
 
 ```{julia}
-#| label: comparison
-#| cache: true
-
-Random.seed!(123)
-g_total = E_Y11 - E_Y00
-msm_total = coef(msm_fit)[2] + coef(msm_fit)[3]
-
-@printf("%-30s %.3f\n", "True total effect:", 1.5)
-@printf("%-30s %.3f  (wrong)\n", "Standard regression (no L1):",
-        coef(naive_no_L1)[2] + coef(naive_no_L1)[3])
-@printf("%-30s %.3f  (wrong)\n", "Standard regression (with L1):",
-        coef(naive_with_L1)[2] + coef(naive_with_L1)[3])
-@printf("%-30s %.3f  (correct)\n", "G-formula:", g_total)
-@printf("%-30s %.3f  (correct)\n", "MSM (IPTW):", msm_total)
+#| label: history-means
+function history_mean(a, w)
+    i = (A0 .== a) .& (A1 .== a)
+    dot(w[i], Y[i]) / sum(w[i])
+end
+for (name, w, fit) in [("Uncapped", sw, msm_untrimmed),
+                       ("Capped", sw_cap, msm_fit)]
+    direct = history_mean(1, w) - history_mean(0, w)
+    @printf("%s: additive %.3f, unrestricted %.3f\n",
+            name, sum(coef(fit)[2:3]), direct)
+end
 ```
 
-The standard regressions are wrong in opposite directions; the g-methods
-both recover the truth. When standard and g-formula estimates diverge,
-the divergence is the bias.
+Capping 50 weights at 3.370 raises the additive estimate from 1.486 to
+1.593. Without the additive restriction the estimates are 1.473 and
+1.584. The regression table treats the weights as given. To account
+for their estimation in a bootstrap we resample people, refit all
+four treatment models, recompute the cutoff and refit the regression.
+
+Why can capping change the target? Under the true assignment probabilities,
+uncapped stabilization balances current treatment across covariate histories
+given past treatment. In this simulation let $e_h$ be the probability of
+treatment history $h$ given baseline and the shock to $L_1$, and let $q_h$
+be its marginal probability. With cap $c$, the weighted mass factor becomes
+$$
+e_h\min(q_h/e_h,c)=q_h\min(1,ce_h/q_h).
+$$
+
+Capping reduces the contribution of covariate profiles where the history
+was unlikely. Both assignment probabilities increase with baseline, and
+the second increases with the shock. Both variables raise the outcome.
+The cap therefore raises the population mean among those always treated
+and lowers it among those never treated. The additive regression imposes
+a further restriction. The size of the change above describes this sample.
+
+## Comparing the estimates
+
+The two standard regressions give 1.794 and 0.951. The g-formula gives
+1.483 and the uncapped MSM gives 1.486 against a true contrast of 1.5.
+The difference between two estimates in one sample cannot measure bias.
+We need adequate models for the covariate and outcome distributions for
+the g-formula, and for treatment probabilities and the regime means for
+the weighted regression.
+
+The R companion fits longitudinal TMLE on a separate draw. The two
+regime means use the same people. If $D_1$ and $D_0$ are their influence
+values, the contrast standard error is $\mathrm{sd}(D_1-D_0)/\sqrt n$.
+A floor on cumulative treatment probabilities differs from our cap on
+stabilized weights. Suppose the two action probabilities are 0.5 and
+0.01. Flooring their product at 0.01 changes the implied second
+probability from 0.01 to $0.01/0.5=0.02$. The last residual receives
+half its intended weight. At each decision the population argument needs
+a correct outcome regression or a correct treatment probability as used
+in the weights. Valid intervals also require control of estimation and
+targeting errors.
 
 ## When to reach for these methods
 
@@ -315,10 +373,9 @@ justified when the time-varying confounder problem is present.
 
 ## Summary
 
-- Standard regression fails when a time-varying confounder is itself
-  affected by past treatment.
-- G-formula simulates outcomes under treatment regimes.
-- IPTW + MSM reweights the population and then fits a weighted treatment
-  history model.
-- Longitudinal TMLE is best handled in R's `ltmle` package for now.
+- Adjusting directly for a treatment-affected confounder can block part of the effect.
+- The g-formula averages over covariates under each regime.
+- IPTW reweights treatment histories. A cap can change the target.
+- Longitudinal TMLE combines outcome and treatment regressions.
+
 - Disagreement across estimators is useful information, not just a nuisance.

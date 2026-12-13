@@ -156,6 +156,30 @@ result_fd = estimate_causal(
         result_fd[:TMLE].ACE, result_fd[:TMLE].lower_ci, result_fd[:TMLE].upper_ci)
 ```
 
+The 95% label is nominal. `CausalGraphs.jl` fits the two intervention
+means on the same observations. Write $D_i$ for the difference between
+their estimated influence values. The package uses
+$$
+\widehat{\mathrm{SE}}=\frac{\sqrt{\sum_{i=1}^n D_i^2}}{n},
+\qquad
+\hat\theta \pm 1.96\,\widehat{\mathrm{SE}}.
+$$
+Subtracting the influence values first accounts for the covariance
+between the two estimates. We can check both endpoints directly.
+
+```{julia}
+#| label: frontdoor-interval
+fd = result_fd[:TMLE]
+se_fd = sqrt(sum(abs2, fd.EIF)) / n
+@assert fd.lower_ci ≈ fd.ACE - 1.96 * se_fd
+@assert fd.upper_ci ≈ fd.ACE + 1.96 * se_fd
+@printf("Front-door standard error: %.4f\n", se_fd)
+```
+
+Coverage depends on the accuracy of the fitted regressions and the
+normal approximation. The [R example](https://xiangao.github.io/causal_econometrics_guide/graph-to-estimate.html)
+uses 500 bootstrap refits. Its percentile ranks play no role in this calculation.
+
 The front-door functional pins down the effect even though $U$ is unobserved.
 A naive mean difference is badly biased:
 

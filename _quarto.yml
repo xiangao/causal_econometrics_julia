@@ -88,6 +88,11 @@ format:
       - margin=1in
     fontsize: 11pt
     code-overflow: wrap
+    # Julia listings and output use Greek letters, arrows and box drawing.
+    monofont: "DejaVu Sans Mono"
+    monofontoptions: "Scale=0.87"
+    filters:
+      - discovery-figures.lua
     colorlinks: true
     toc: true
     toc-depth: 2

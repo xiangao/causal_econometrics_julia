@@ -178,7 +178,13 @@ fit_het = feols(wm, term(:log_retail_emp) ~ sum(term.(wcols)) + fe(:fips) + fe(:
 length(coef(fit_het))
 ```
 
-That gives 105 slopes. We aggregate them with @eq-dc-agg. Each aggregate is a linear combination of the slopes with fixed weights, so its standard error comes from the clustered covariance matrix. This matches Stata's `margins` in Wooldridge's code.
+That gives 105 slopes. We aggregate them with @eq-dc-agg. Each aggregate is a linear combination of the slopes with fixed weights, so its standard error comes from the clustered covariance matrix. For a weight vector $a$ we use $a^\top\hat b$ and standard error
+$\sqrt{a^\top\widehat V a}$. This matches Stata's `margins` in Wooldridge's code.
+For several exposure times, stack the weights as rows of $A$. The joint
+covariance is $A\widehat V A^\top$. Selecting rows and columns of the
+cohort covariance by exposure-time position would give the wrong intervals.
+Here each row estimates the effect per additional store. A study of first
+entry would use a binary indicator and answer a different question.
 
 ```{julia dc_wm_agg}
 #| cache: true
@@ -188,6 +194,7 @@ function aggregate_slopes(fit)
     pos = Dict(n => i for (i, n) in enumerate(coefnames(fit)))
     b = coef(fit); V = vcov(fit)
     lincomb(a) = (dot(a, b), sqrt(a' * V * a))
+    @assert length(b) == length(pos) && size(V) == (length(b), length(b))
     out = map(0:13) do e
         gs = [g for g in cohorts if g + e <= 1999]
         a = zeros(length(b))
@@ -303,4 +310,4 @@ The linear per-store specification imposes the same increment for the first and 
 
 Wooldridge's method is ETWFE with the treatment indicator replaced by the dose. The regression in @eq-dc-reg interacts cohort, year and dose. Each interaction has its own slope $\boldsymbol\delta_{gs}$, the average effect of one more unit of dose for cohort $g$ in year $s$, and the slopes are averaged by exposure time. Covariates, cohort trends, exit and unbalanced panels enter as extra terms in the same regression.
 
-Two assumptions identify the slopes. Parallel trends lets us compare each cohort's change with the change of the untreated units. The leads describe observed changes before entry. Strong parallel trends, which Wooldridge's limited selection extends to staggered adoption, says the dose a unit ends up with tells us nothing about its average gain. It makes comparisons across doses causal, and no test in the data checks it. In the Walmart data, allowing for different cohort trends changes the estimated effect of one more store from 3.9% to 1.6%.
+Parallel trends supplies the untreated change for each cohort. Comparing gains across doses also requires restrictions on selection into dose and on the dose-response function. The leads describe pre-entry changes. They cannot verify those additional restrictions. In the Walmart data, allowing for different cohort trends changes the estimated effect of one more store from 3.9% to 1.6%.

@@ -481,7 +481,7 @@ window.Quarto = {
 </header>
 
 
-<div id="5852970c" class="cell" data-execution_count="2">
+<div id="1b500584" class="cell" data-execution_count="2">
 <details open="" class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">CausalGraphs</span></span>
@@ -615,14 +615,33 @@ Front-door estimation:
   TMLE  ACE: 0.484  [95% CI: 0.401, 0.567]</code></pre>
 </div>
 </div>
-<p>The front-door functional pins down the effect even though <span class="math inline">\(U\)</span> is unobserved. A naive mean difference is badly biased:</p>
-<div id="frontdoor-naive" class="cell" data-cache="true" data-execution_count="7">
+<p>The 95% label is nominal. <code>CausalGraphs.jl</code> fits the two intervention means on the same observations. Write <span class="math inline">\(D_i\)</span> for the difference between their estimated influence values. The package uses <span class="math display">\[
+\widehat{\mathrm{SE}}=\frac{\sqrt{\sum_{i=1}^n D_i^2}}{n},
+\qquad
+\hat\theta \pm 1.96\,\widehat{\mathrm{SE}}.
+\]</span> Subtracting the influence values first accounts for the covariance between the two estimates. We can check both endpoints directly.</p>
+<div id="frontdoor-interval" class="cell" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>naive_ace <span class="op">=</span> <span class="fu">mean</span>(Y[A <span class="op">.==</span> <span class="fl">1</span>]) <span class="op">-</span> <span class="fu">mean</span>(Y[A <span class="op">.==</span> <span class="fl">0</span>])</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Naïve mean difference (Y|A=1) - (Y|A=0): %.3f  (biased!)</span><span class="sc">\n</span><span class="st">"</span>, naive_ace)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Front-door TMLE estimate:                 %.3f</span><span class="sc">\n</span><span class="st">"</span>, result_fd[<span class="op">:</span>TMLE].ACE)</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"True ACE:                                 %.3f</span><span class="sc">\n</span><span class="st">"</span>, true_ace_fd)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fd <span class="op">=</span> result_fd[<span class="op">:</span>TMLE]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>se_fd <span class="op">=</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(abs2, fd.EIF)) <span class="op">/</span> n</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="pp">@assert</span> fd.lower_ci <span class="op">≈</span> fd.ACE <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> se_fd</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="pp">@assert</span> fd.upper_ci <span class="op">≈</span> fd.ACE <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> se_fd</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Front-door standard error: %.4f</span><span class="sc">\n</span><span class="st">"</span>, se_fd)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Front-door standard error: 0.0423</code></pre>
+</div>
+</div>
+<p>Coverage depends on the accuracy of the fitted regressions and the normal approximation. The <a href="https://xiangao.github.io/causal_econometrics_guide/graph-to-estimate.html">R example</a> uses 500 bootstrap refits. Its percentile ranks play no role in this calculation.</p>
+<p>The front-door functional pins down the effect even though <span class="math inline">\(U\)</span> is unobserved. A naive mean difference is badly biased:</p>
+<div id="frontdoor-naive" class="cell" data-cache="true" data-execution_count="8">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>naive_ace <span class="op">=</span> <span class="fu">mean</span>(Y[A <span class="op">.==</span> <span class="fl">1</span>]) <span class="op">-</span> <span class="fu">mean</span>(Y[A <span class="op">.==</span> <span class="fl">0</span>])</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Naïve mean difference (Y|A=1) - (Y|A=0): %.3f  (biased!)</span><span class="sc">\n</span><span class="st">"</span>, naive_ace)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"Front-door TMLE estimate:                 %.3f</span><span class="sc">\n</span><span class="st">"</span>, result_fd[<span class="op">:</span>TMLE].ACE)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="pp">@printf</span>(<span class="st">"True ACE:                                 %.3f</span><span class="sc">\n</span><span class="st">"</span>, true_ace_fd)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Naïve mean difference (Y|A=1) - (Y|A=0): 2.132  (biased!)
@@ -635,22 +654,22 @@ True ACE:                                 0.453</code></pre>
 <section id="when-identification-fails" class="level2" data-number="26.3">
 <h2 data-number="26.3" class="anchored" data-anchor-id="when-identification-fails"><span class="header-section-number">26.3</span> When identification fails</h2>
 <p>Not every graph identifies the effect. If <span class="math inline">\(A\)</span> and <span class="math inline">\(Y\)</span> have a hidden common cause and there is no front-door variable, the effect is not identified.</p>
-<div id="not-identified" class="cell" data-cache="true" data-execution_count="8">
+<div id="not-identified" class="cell" data-cache="true" data-execution_count="9">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A → Y with unmeasured confounding and no mediator</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>g_unident <span class="op">=</span> <span class="fu">make_graph</span>(</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    vertices <span class="op">=</span> [<span class="op">:</span>A, <span class="op">:</span>Y],</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    di_edges <span class="op">=</span> [(<span class="op">:</span>A, <span class="op">:</span>Y)],</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    bi_edges <span class="op">=</span> [(<span class="op">:</span>A, <span class="op">:</span>Y)],</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span></span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    id_unident <span class="op">=</span> <span class="fu">identify</span>(g_unident, <span class="op">:</span>A, <span class="op">:</span>Y)</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"Strategy: %s</span><span class="sc">\n</span><span class="st">"</span>, id_unident.strategy)</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="cf">catch</span> <span class="cn">e</span></span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"Identification failed: %s</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">sprint</span>(showerror, <span class="cn">e</span>))</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A → Y with unmeasured confounding and no mediator</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>g_unident <span class="op">=</span> <span class="fu">make_graph</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    vertices <span class="op">=</span> [<span class="op">:</span>A, <span class="op">:</span>Y],</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    di_edges <span class="op">=</span> [(<span class="op">:</span>A, <span class="op">:</span>Y)],</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    bi_edges <span class="op">=</span> [(<span class="op">:</span>A, <span class="op">:</span>Y)],</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    id_unident <span class="op">=</span> <span class="fu">identify</span>(g_unident, <span class="op">:</span>A, <span class="op">:</span>Y)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"Strategy: %s</span><span class="sc">\n</span><span class="st">"</span>, id_unident.strategy)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="cf">catch</span> <span class="cn">e</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@printf</span>(<span class="st">"Identification failed: %s</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">sprint</span>(showerror, <span class="cn">e</span>))</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Strategy: not_identified</code></pre>
@@ -667,27 +686,27 @@ True ACE:                                 0.453</code></pre>
 <section id="end-to-end-discover-identify-estimate" class="level2" data-number="26.4">
 <h2 data-number="26.4" class="anchored" data-anchor-id="end-to-end-discover-identify-estimate"><span class="header-section-number">26.4</span> End-to-end: discover, identify, estimate</h2>
 <p>The previous chapters’ discovery algorithms (PC, FCI, RSL-D, L-MARVEL) return equivalence classes, not single graphs. A CPDAG’s undirected edge means the orientation is unresolved, not that a hidden confounder is present, and a PAG is a set of compatible MAGs, not one ADMG. Before <code>identify()</code> can run we must either identify the effect in every graph of the class, or state the substantive restrictions that pick one graph. The sketch below shows where that choice sits:</p>
-<div id="5c77873f" class="cell" data-execution_count="9">
+<div id="b658c3c3" class="cell" data-execution_count="10">
 <details open="" class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">CausalInference</span>   <span class="co"># for PC algorithm</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 1: discover the graph (chapter 11)</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>graph_pc <span class="op">=</span> <span class="fu">pcalg</span>(data, <span class="fl">0.05</span>, gausscitest)</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 2: PC returns a CPDAG. Choose one member DAG using stated background</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="co"># knowledge (or loop over every member), and build graph_admg from that choice.</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating undirected edges as bidirected would add confounding assumptions.</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 3: identify and estimate</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>id  <span class="op">=</span> <span class="fu">identify</span>(graph_admg, <span class="op">:</span>A, <span class="op">:</span>Y)</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> <span class="fu">estimate_causal</span>(</span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> [<span class="fl">1</span>, <span class="fl">0</span>],</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> data,</span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    graph <span class="op">=</span> graph_admg,</span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    treatment <span class="op">=</span> <span class="op">:</span>A,</span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    outcome <span class="op">=</span> <span class="op">:</span>Y,</span>
-<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">CausalInference</span>   <span class="co"># for PC algorithm</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 1: discover the graph (chapter 11)</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>graph_pc <span class="op">=</span> <span class="fu">pcalg</span>(data, <span class="fl">0.05</span>, gausscitest)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 2: PC returns a CPDAG. Choose one member DAG using stated background</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="co"># knowledge (or loop over every member), and build graph_admg from that choice.</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating undirected edges as bidirected would add confounding assumptions.</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 3: identify and estimate</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>id  <span class="op">=</span> <span class="fu">identify</span>(graph_admg, <span class="op">:</span>A, <span class="op">:</span>Y)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> <span class="fu">estimate_causal</span>(</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> [<span class="fl">1</span>, <span class="fl">0</span>],</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> data,</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    graph <span class="op">=</span> graph_admg,</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    treatment <span class="op">=</span> <span class="op">:</span>A,</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    outcome <span class="op">=</span> <span class="op">:</span>Y,</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <p>In applied work, I would not trust the discovered graph blindly. A more reasonable workflow is:</p>

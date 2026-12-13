@@ -37,21 +37,21 @@ a references page.
 17. **IV and Regression Discontinuity** — LATE, weak-IV, RD designs with `RDRobust.jl`
 18. **Shift-Share IV** — Bartik instruments, Rotemberg weights
 19. **Recentered Formula Instruments** — expected instrument from the shock design, recentered Bartik on the ADH China shock, deworming spillovers
-20. **IV in Poisson with Fixed Effects** — Control-function and GMM approaches
+20. **IV in Poisson with Fixed Effects** — Residual tests, the Terza correction, panel GMM and cluster bootstrap inference
 
 ### Longitudinal Causal Inference
-21. **G-Methods** — G-computation, IPW, marginal structural models
+21. **G-Methods** — G-computation and marginal structural models with capped and uncapped treatment weights
 
 ### Survival & Time-to-Event
-22. **Survival Causal Inference** — RMST, IPW-adjusted survival curves
+22. **Survival Causal Inference** — Weighted Kaplan–Meier curves, restricted mean survival and Cox fits with Efron and Breslow ties
 
 ### Mediation
-23. **Causal Mediation** — CDE, NDE, NIE with `Crumble.jl`
+23. **Causal Mediation** — Controlled and natural effects, support for interventional effects and one-step estimation with `Crumble.jl`
 
 ### Causal Discovery
 24. **Discovery: Observed Variables** — PC, RSL-D algorithms via `CausalInference.jl`; a survey-weighted real-data example on PISA 2022 (background-knowledge tier orientation, bootstrap edge stability)
-25. **Discovery: Latent Variables** — FCI, L-MARVEL, PAGs
-26. **From Graph to Estimate** — Identification routing (a-fix/p-fix/nested) and TMLE/AIPW estimation with `CausalGraphs.jl`
+25. **Discovery: Latent Variables** — FCI, L-MARVEL, oracle separation tests and orientation under time order
+26. **From Graph to Estimate** — Identification routing (a-fix/p-fix/nested) and TMLE/AIPW estimation with `CausalGraphs.jl`, including a check of the front-door interval
 
 ### Appendix
 27. **Package Ecosystem** — Overview of all custom Julia packages
@@ -67,7 +67,7 @@ algebra, code or evidence supports. The full convention is in `CLAUDE.md`.
 
 ## Rendering
 
-On a new machine, first recreate the twelve local package checkouts and point the book environment at them. Chapter 27 lists their Git revisions and setup commands. The tier diagram also needs the Graphviz `dot` executable. [Package setup](package-ecosystem.qmd)
+On a new machine, first recreate the twelve local package checkouts and point the book environment at them. Chapter 27 lists their Git revisions and setup commands. The tier diagram needs the Graphviz `dot` executable. The PDF uses DejaVu Sans Mono for Julia listings, DejaVu Sans for symbols and `rsvg-convert` for the discovery graphs. [Package setup](package-ecosystem.qmd)
 
 ```bash
 # Full book (re-renders all chapters from _freeze/)
@@ -89,9 +89,10 @@ changes. Delete `_freeze/<chapter>/` to force re-execution of a specific chapter
 
 ## Setup for external readers
 
-The `Manifest.toml` references custom packages by **absolute local
-paths** under `~/projects/software/`, which will not exist on another
-machine. To run the examples yourself:
+The manifest uses relative paths for Panelest, RDRobust and SynthDiD
+under `../../software/`. The other nine local paths are absolute.
+If you move the book or build it in a temporary directory, check that
+all twelve paths still resolve. Chapter 27 lists the package revisions.
 
 ```bash
 # 1. Clone the custom packages somewhere, e.g. ~/projects/software/
