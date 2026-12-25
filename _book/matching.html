@@ -497,8 +497,8 @@ window.Quarto = {
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>CairoMakie.<span class="fu">activate!</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">"png"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Matching is a way to make treated and control observations more comparable. For each treated observation, we look for controls with similar covariates. Then we compare outcomes in this matched sample.</p>
-<p>This does not solve endogeneity. Matching only helps with selection on observables. If treatment is selected on unobserved variables, matching will not fix the problem. Its value is that it makes overlap visible.</p>
+<p>What would a trainee have earned without the training? We look for a person of the same age with the same education and previous earnings who did not take the training. We use this person’s earnings for the missing observation.</p>
+<p>In doing so we find out whether we have overlap. But suppose ability affects both earnings and participation in the program. If we do not observe ability, matching on the other variables need not solve the endogeneity problem.</p>
 <p>Julia does not yet have the same matching ecosystem as R’s <code>MatchIt</code>, <code>cobalt</code>, and <code>WeightIt</code>. Here I implement the basic pieces directly: propensity-score matching, balance diagnostics, IPW, and entropy balancing. For full matching, CEM, CBPS, energy balancing, and better balance plots, see the <a href="https://xiangao.github.io/causal_econometrics_guide/matching.html">R companion chapter</a>.</p>
 <blockquote class="blockquote">
 <p><strong>Related reading</strong>: The <a href="https://xiangao.github.io/blog_book/matching-part1.html">Matching and Weighting Part 1</a> and <a href="https://xiangao.github.io/blog_book/treatment-matching.html">Treatment effects and matching</a> chapters of <em>Topics on Econometrics and Causal Inference</em> walk through matching with <code>MatchIt</code> and Stata’s <code>teffects</code> commands respectively.</p>
@@ -595,11 +595,11 @@ True ATE: 1.000</code></pre>
 <pre><code>Matched 818 treated to 818 controls</code></pre>
 </div>
 </div>
-<p>All 818 treated people are matched here. If controls run out, this algorithm drops the remaining treated rows in their original order. In that case, report their count and compare their covariates with those of retained treated people. With incomplete matching the contrast targets the retained treated group. The paired standard error conditions on the constructed pairs.</p>
+<p>We matched all 818 treated persons. We go down the data in the original order and stop if we run out of controls. In that case we should report how many treated persons we dropped and compare the covariate means of the two groups of treated persons. We estimate the effect for those we kept. The paired standard error takes the pairs as given.</p>
 </section>
 <section id="balance-diagnostics" class="level2" data-number="7.5">
 <h2 data-number="7.5" class="anchored" data-anchor-id="balance-diagnostics"><span class="header-section-number">7.5</span> Balance diagnostics</h2>
-<p>The standardized mean difference before and after matching tells us whether the matched groups are balanced:</p>
+<p>For each of the two covariates we compute the standardized difference in means before and after matching.</p>
 <div id="balance" class="cell" data-cache="true" data-execution_count="6">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -620,11 +620,11 @@ X1                     0.614        0.270
 X2                     0.394        0.152</code></pre>
 </div>
 </div>
-<p>Standardized mean differences below 0.1 are usually treated as acceptable. If they remain large, the matching is not doing enough.</p>
+<p>A commonly used rule of thumb is that the absolute value of the standardized difference should be less than 0.1.</p>
 </section>
 <section id="estimating-the-att-on-matched-data" class="level2" data-number="7.6">
 <h2 data-number="7.6" class="anchored" data-anchor-id="estimating-the-att-on-matched-data"><span class="header-section-number">7.6</span> Estimating the ATT on matched data</h2>
-<p>After matching, the ATT is the simple difference in means:</p>
+<p>We subtract the mean outcome of the matched controls from that of the treated to estimate the ATT.</p>
 <div id="att" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -643,11 +643,11 @@ Paired-diff SE: 0.032
 95% CI: [1.225, 1.350]</code></pre>
 </div>
 </div>
-<p>The matched estimate is still visibly biased (compare it to the truth of 1.0). The balance table above says why: with 818 treated units and only 1,182 controls, 1:1 matching without replacement exhausts the good controls, and the post-matching standardized mean differences (0.27 and 0.15) remain above the 0.1 threshold. Residual imbalance means residual confounding. The with-replacement, IPW, and entropy-balancing estimates below, which are not constrained to use each control at most once, all land much closer to the truth. For matched pairs, the paired-difference standard error is the natural first check.</p>
+<p>We get 1.287. We know the effect is 1.0 since we generated the data. Why is our estimate so high? We have 1,182 controls for 818 treated observations but we use up the close matches. The standardized differences are still 0.27 and 0.15. Both variables enter the outcome equation with positive coefficients. So we would expect to overestimate the effect. For a first check we calculate the standard error using the 818 paired differences. With replacement, IPW and entropy balancing we will get much closer to 1.</p>
 </section>
 <section id="matching-with-replacement" class="level2" data-number="7.7">
 <h2 data-number="7.7" class="anchored" data-anchor-id="matching-with-replacement"><span class="header-section-number">7.7</span> Matching with replacement</h2>
-<p>With replacement, the same control can be used several times. This can improve balance when good controls are scarce, but the effective sample size is smaller.</p>
+<p>Suppose the second treated person has the same propensity score as the first. Why look for a different control? Using the same one again may improve balance but reduces the effective sample size.</p>
 <div id="nn-replace" class="cell" data-cache="true" data-execution_count="8">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -670,7 +670,7 @@ Matched-with-replacement ATT: 0.988</code></pre>
 </section>
 <section id="matching-vs-weighting" class="level2" data-number="7.8">
 <h2 data-number="7.8" class="anchored" data-anchor-id="matching-vs-weighting"><span class="header-section-number">7.8</span> Matching vs weighting</h2>
-<p>IPW is very close to matching in spirit. Instead of dropping or pairing observations, we reweight observations by the inverse probability of receiving their observed treatment.</p>
+<p>For IPW we weight each observation by the reciprocal of the probability of receiving the treatment observed. We use ATE weights here and cap them at the 99th percentile.</p>
 <div id="ipw" class="cell" data-cache="true" data-execution_count="9">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -694,7 +694,7 @@ Matched ATT (replace): 0.988
 True ATE:              1.000</code></pre>
 </div>
 </div>
-<p>When IPW and matching disagree sharply, it is usually a warning about the propensity-score model or lack of overlap.</p>
+<p>In our simulation the ATE and the ATT are both 1. If we get very different estimates, we should check the propensity score equation and the overlap.</p>
 </section>
 <section id="entropy-balancing" class="level2" data-number="7.9">
 <h2 data-number="7.9" class="anchored" data-anchor-id="entropy-balancing"><span class="header-section-number">7.9</span> Entropy balancing</h2>
@@ -709,7 +709,7 @@ True ATE:              1.000</code></pre>
 <p><span id="eq-matching-2"><span class="math display">\[
 \min_{\lambda} \;\; \log\left(\sum_i \exp(-x_i' \lambda)\right) + \lambda' \bar x^{\text{treated}}.
 \tag{7.2}\]</span></span></p>
-<p>This is a small convex problem, so Newton’s method works well here.</p>
+<p>We have only two parameters in this convex problem. We use Newton’s method.</p>
 <div id="ebal" class="cell" data-cache="true" data-execution_count="10">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -786,8 +786,8 @@ X1                    0.3117      -0.2801       0.3117
 X2                    0.2395      -0.1541       0.2395</code></pre>
 </div>
 </div>
-<p>The weighted control means equal the treated means because the optimization imposes that constraint. If overlap is poor, the weights can become very uneven.</p>
-<p>The ATT estimate uses these weights on the control outcomes:</p>
+<p>We get the same means because we imposed these two restrictions. Check also the largest and smallest weights. With little overlap we may put a large weight on a few controls.</p>
+<p>We now subtract the weighted mean outcome of the controls from the simple mean for the treated.</p>
 <div id="ebal-att" class="cell" data-cache="true" data-execution_count="11">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -806,7 +806,7 @@ X2                    0.2395      -0.1541       0.2395</code></pre>
 </section>
 <section id="matching-weighting-and-direct-estimation" class="level2" data-number="7.10">
 <h2 data-number="7.10" class="anchored" data-anchor-id="matching-weighting-and-direct-estimation"><span class="header-section-number">7.10</span> Matching, weighting, and direct estimation</h2>
-<p>The estimation chapter estimated a treatment effect by regression adjustment, IPW and AIPW. This chapter has estimated one by matching, by IPW and by entropy balancing. Those are not two families of estimators. They are one estimand and several ways of building it, and it is worth saying how they line up.</p>
+<p>In the estimation chapter we used regression adjustment, IPW and AIPW. Here we used matching, IPW and entropy balancing. Suppose we want the ATT in all five cases. What do we do differently?</p>
 <p>The ATT is</p>
 <p><span id="eq-matching-att-routes"><span class="math display">\[
 \tau_{ATT} = E[Y \mid D = 1] - E_{X \mid D = 1}\bigl[\, E[Y \mid D = 0, X] \,\bigr].
@@ -853,10 +853,10 @@ X2                    0.2395      -0.1541       0.2395</code></pre>
 </tr>
 </tbody>
 </table>
-<p>Weighting is IPW. That is the second row, and the odds are what the IPW section above computed. Entropy balancing does not change the estimator, only how the weights are found: IPW fits <span class="math inline">\(\pi\)</span> by maximum likelihood and transforms it, while entropy balancing skips the likelihood and solves for weights satisfying the balance constraints directly. Its solution has the form <span class="math inline">\(w_i \propto \exp(x_i'\lambda)\)</span>, which is the odds of a logistic propensity score — so entropy balancing is IPW for a logit model whose coefficients are set by exact mean balance rather than by likelihood.</p>
-<p>Matching is weighting too, with weights chosen by a distance rule rather than by a model. One-to-one matching without replacement gives each control a weight of zero or one; matching with replacement or full matching gives a control a weight equal to the number of times, or the share in which, it is used. The zero weights are where the trade-off lives: matching discards observations, while weighting keeps everyone and pays with extreme weights when overlap is poor. Discarding controls leaves an ATT target unchanged; discarding treated units, as calipers and trimming do, changes it. Matching that drops treated units gives stable estimates for a changed estimand; weighting keeps the estimand and has higher variance.</p>
-<p>AIPW uses both columns: start from regression adjustment, then add the odds-weighted average of the control residuals <span class="math inline">\(Y - \hat\mu_0(X)\)</span>. It is consistent if either model is right.</p>
-<p>Five routes, one data set. Each row is built by hand from the weight representation so the arithmetic is visible.</p>
+<p>In the second row we use IPW for the ATT. We give each treated person a weight of one and each control a weight equal to the odds of treatment.Entropy balancing does not change the estimator, only how the weights are found: IPW fits <span class="math inline">\(\pi\)</span> by maximum likelihood and transforms it, while entropy balancing skips the likelihood and solves for weights satisfying the balance constraints directly. Its solution has the form <span class="math inline">\(w_i \propto \exp(x_i'\lambda)\)</span>, which is the odds of a logistic propensity score — so entropy balancing is IPW for a logit model whose coefficients are set by exact mean balance rather than by likelihood.</p>
+<p>For 1:1 matching without replacement, give each matched control a weight of one and each unmatched control a weight of zero. With replacement we count how many times we use each control. In full matching we can use fractional weights. So the distance between observations determines the weights through the matching rule. Does it matter if we drop observations? We can drop controls and still estimate the ATT for the 818 treated persons. If we lose some of the 818 by trimming or imposing a caliper, we may get a more precise estimate for a different group. With poor overlap, keeping all 818 may require large weights on a few controls and increase the variance.</p>
+<p>For AIPW we start with the regression adjustment estimate and subtract the odds-weighted average of the control residuals <span class="math inline">\(Y - \hat\mu_0(X)\)</span>. It is consistent if either model is right.</p>
+<p>Let us compute the five estimates on the same sample using the weights in the table.</p>
 <div id="cell-compare-routes" class="cell" data-cache="true" data-execution_count="12">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -944,9 +944,9 @@ X2                    0.2395      -0.1541       0.2395</code></pre>
 </div>
 </div>
 </div>
-<p>Two of these confirm the algebra directly. Expressing the matched comparison as a weighted mean with zero-one weights reproduces the 1.287 printed earlier, which is what “matching is a weighting estimator” means concretely. And entropy balancing returns 1.014, the same figure the entropy-balancing section printed, since that section computed the same weighted difference.</p>
-<p>The spread is the part worth reading. Four of the five routes land between 1.009 and 1.014 against a true effect of 1.000. They agree because this DGP gives them every reason to: the treatment effect is constant at 1, so there is no heterogeneity for differing weights to average differently, and the propensity score runs from 0.060 to 0.927, so no unit carries an extreme weight. Under those two conditions the routes are estimating the same number and differ only by noise. The <a href="https://xiangao.github.io/causal_econometrics_guide/matching.html">R companion chapter</a> runs the same five routes on the Lalonde data, where effects are heterogeneous and overlap is poor, and there they spread from $1,214 to $1,855.</p>
-<p>The exception here is instructive. One-to-one matching without replacement gives 1.287, nearly 30% high. It leaves 364 of the 1,182 controls unused, but unused controls do not by themselves bias an ATT: the treated units, and so the target, are unchanged. The bias comes from match quality. Without replacement, once the best controls are taken, later treated units get worse matches and residual imbalance remains. Matching with replacement, which reuses good controls, gave 0.988 earlier in the chapter. That gap is the cost of the poorer matches, not of matching as an idea.</p>
+<p>What do we mean by “matching is a weighting estimator”? Add up the outcomes for the controls with weight one and divide by 818. Subtract this mean from the treated mean and we get 1.287 again. Using the entropy balancing weights for the control mean we get 1.014 as before.</p>
+<p>Four of the five estimates are between 1.009 and 1.014. Should we expect such close agreement? We added 1 to the outcome of every treated person. Any weighted average of the individual effects gives 1.000. Also the estimated propensity scores range from 0.060 to 0.927. We have no very large inverse probability weights here. In the <a href="https://xiangao.github.io/causal_econometrics_guide/matching.html">R companion chapter</a> we apply the same five methods to the Lalonde data. With heterogeneous effects and poor overlap the estimates vary from $1,214 to $1,855.</p>
+<p>Why is the 1:1 matching estimate of 1.287 almost 30% too high? We left out 364 of the 1,182 controls. This by itself does not bias the estimate of the ATT. We kept all 818 treated persons. The question is who gets matched with whom. Towards the end many of the controls we would like to use are gone and we are left with poor matches. With replacement we get 0.988.</p>
 <p>These are point estimates, and standard errors are not comparable across the rows: matching is not a smooth functional of the data, so the bootstrap is invalid for it, while IPW and AIPW have influence-function variances and AIPW attains the semiparametric efficiency bound that fixed-<span class="math inline">\(M\)</span> matching does not.</p>
 </section>
 <section id="when-to-use-which-method" class="level2" data-number="7.11">

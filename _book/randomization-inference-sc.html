@@ -517,7 +517,7 @@ window.Quarto = {
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">TASC</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Synthetic control is often used when there is one treated unit: California, West Germany, the Basque Country. Usual large-sample standard errors are not very helpful because there is no large sample of treated units. Two approaches are common:</p>
+<p>How do we get a standard error when we have only one treated observation? We can have a long time series for California, West Germany or the Basque Country and still have only one treated unit. We can’t appeal to a large number of treated units. Here are two things we can do.</p>
 <ul>
 <li><strong>Randomization inference</strong>: use donor units as placebos.</li>
 <li><strong>Model-based inference</strong>: put a model on the counterfactual path and compute its uncertainty under that model.</li>
@@ -525,8 +525,8 @@ window.Quarto = {
 <p>Here I use both on the Proposition 99 panel.</p>
 <section id="the-placebo-test" class="level2" data-number="16.1">
 <h2 data-number="16.1" class="anchored" data-anchor-id="the-placebo-test"><span class="header-section-number">16.1</span> The placebo test</h2>
-<p>The placebo idea is simple. Take each control unit in turn, pretend it was treated, and re-run synthetic control. This produces a placebo gap for each donor. The collection of placebo gaps is a <em>reference</em> distribution: it shows how large a gap this estimator returns for a unit we are prepared to treat as exchangeable with California. It becomes an empirical null distribution only if that exchangeability can be defended. In an observational setting that is an assumption, not something the data supply.</p>
-<p>If California’s gap is large relative to the placebo gaps, that is evidence against the no-effect null.</p>
+<p>Suppose we pick one of the control states and estimate a synthetic control for it. We can subtract its synthetic control from its observed sales even though it did not have Proposition 99. How big a difference do we get? Do this for each donor and we have a <em>reference</em> distribution. To use it as a null distribution we have to argue that the states are exchangeable with California under the null. In an observational study we have to justify this assumption.</p>
+<p>With this assumption a large gap for California relative to the placebo gaps would be evidence against the null of no effect.</p>
 <div id="setup-prop99" class="cell" data-cache="true" data-execution_count="3">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -550,7 +550,7 @@ window.Quarto = {
 <pre><code>California ATT (SC): -19.62 packs per capita</code></pre>
 </div>
 </div>
-<p>Now run the placebo: each control state takes a turn as the “treated” unit. California stays out of every donor pool, so each placebo uses the other 37 states while California uses all 38. This follows <span class="citation" data-cites="abadie-diamond-hainmueller-2010">Abadie, Diamond, and Hainmueller (<a href="references.html#ref-abadie-diamond-hainmueller-2010" role="doc-biblioref">2010</a>)</span>. An exact reassignment argument would instead apply the same procedure under every allowed assignment, giving each hypothetical treated state the other 38 as donors.</p>
+<p>Let’s take each of the 38 control states in turn as the “treated” state. Following <span class="citation" data-cites="abadie-diamond-hainmueller-2010">Abadie, Diamond, and Hainmueller (<a href="references.html#ref-abadie-diamond-hainmueller-2010" role="doc-biblioref">2010</a>)</span> we leave California out. This gives us 37 donors each time. Notice that we used 38 donors for California. For an exact reassignment test we would do the same calculation for every possible assignment, using all the other 38 states as donors each time.</p>
 <div id="placebo-units" class="cell" data-cache="true" data-execution_count="4">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -608,7 +608,7 @@ Placebo distribution sd:   10.76</code></pre>
 </section>
 <section id="the-placebo-plot" class="level3" data-number="16.1.2">
 <h3 data-number="16.1.2" class="anchored" data-anchor-id="the-placebo-plot"><span class="header-section-number">16.1.2</span> The placebo plot</h3>
-<p>The usual plot overlays the placebo gaps in grey and California’s gap in black. If the black line is outside the grey cloud, California looks unusual.</p>
+<p>We plot the gaps for the control states in grey. How often do we see a gap as large as California’s in black?</p>
 <div id="cell-placebo-plot" class="cell" data-cache="true" data-execution_count="6">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -634,12 +634,12 @@ Placebo distribution sd:   10.76</code></pre>
 </section>
 <section id="the-mspe-ratio-test" class="level2" data-number="16.2">
 <h2 data-number="16.2" class="anchored" data-anchor-id="the-mspe-ratio-test"><span class="header-section-number">16.2</span> The MSPE ratio test</h2>
-<p>Some donor states fit California’s pre-period trajectory better than others. A placebo state whose synthetic control fits its own pre-period poorly will produce a large <em>pre-period</em> gap by construction, inflating its placebo effect even under the sharp null. Abadie, Diamond, and Hainmueller (2015) propose normalising by pre-treatment fit:</p>
+<p>Say we get a large gap for one of the control states. We go back and see that we also had a large gap <em>before treatment</em>. We didn’t do a good job of fitting this state in the first place. Even under the sharp null we could get a large gap after treatment. Abadie, Diamond, and Hainmueller (2015) suggest the following adjustment.</p>
 <p><span id="eq-randomization-inference-sc-1"><span class="math display">\[
 \text{MSPE ratio}(\ell) = \frac{\frac{1}{T - T_0}\sum_{t &gt; T_0} (Y_{\ell t} - \hat Y_{\ell t})^2}
                               {\frac{1}{T_0}\sum_{t \le T_0} (Y_{\ell t} - \hat Y_{\ell t})^2}.
 \tag{16.1}\]</span></span></p>
-<p>A large ratio means post-treatment gap is large <em>relative to</em> pre-treatment fit. The MSPE ratio test compares California’s ratio to the distribution of placebo ratios.</p>
+<p>We divide the mean squared prediction error <em>after treatment</em> by the one before treatment. A large ratio means we did much worse after treatment. We compare the ratio for California with the ratios for the placebo states.</p>
 <div id="mspe-test" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -670,7 +670,7 @@ Placebo ratio max:     536.00
 One-sided placebo rank fraction (ratio): 0.077</code></pre>
 </div>
 </div>
-<p>The MSPE ratio discounts placebo states that were poorly fit before treatment.</p>
+<p>For the same post-treatment MSPE we now give a lower rank to a state with a poor fit before treatment.</p>
 <div id="cell-mspe-plot" class="cell" data-cache="true" data-execution_count="8">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -691,7 +691,7 @@ One-sided placebo rank fraction (ratio): 0.077</code></pre>
 </section>
 <section id="time-placebo" class="level2" data-number="16.3">
 <h2 data-number="16.3" class="anchored" data-anchor-id="time-placebo"><span class="header-section-number">16.3</span> Time placebo</h2>
-<p>Another check moves the treatment date backward into the pre-period. If the method finds a large placebo effect before Proposition 99, the post-treatment effect is less credible.</p>
+<p>Suppose we pretend Proposition 99 took effect in 1980. If we get a large effect even before the law passed, how much confidence would we have in the estimate for the actual date?</p>
 <div id="time-placebo" class="cell" data-cache="true" data-execution_count="9">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -712,7 +712,7 @@ One-sided placebo rank fraction (ratio): 0.077</code></pre>
 Real effect (treatment in 1989):               -19.62</code></pre>
 </div>
 </div>
-<p>Here the time-placebo effect is much smaller than the real effect.</p>
+<p>We get a much smaller effect using 1980 than we do using 1989.</p>
 </section>
 <section id="tasc-a-model-based-band" class="level2" data-number="16.4">
 <h2 data-number="16.4" class="anchored" data-anchor-id="tasc-a-model-based-band"><span class="header-section-number">16.4</span> TASC: a model-based band</h2>
@@ -743,7 +743,7 @@ tasc_model.iterations = 200
 Years California is outside the 95% band: 12/12</code></pre>
 </div>
 </div>
-<p>The band uses the 200-iteration TASC fit, which reached its iteration limit. The count is not a predictive check. The band covers the latent signal only, so even with no treatment effect, observed outcomes would fall outside it more often than one year in twenty.</p>
+<p>Should we expect about one observation in twenty to fall outside the band? We calculated the band for the unobserved signal. Even without treatment we would expect more observations than that to fall outside since the observations also have noise. So counting them doesn’t check the predictive distribution. We also used the fit that stopped at the limit of 200 iterations.</p>
 <div id="cell-combined-plot" class="cell" data-cache="true" data-execution_count="11">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -821,7 +821,7 @@ Years California is outside the 95% band: 12/12</code></pre>
 </tr>
 </tbody>
 </table>
-<p>The two strategies answer different questions. Randomization inference asks whether California is unusual relative to donor-state placebos. TASC asks how uncertain the model is about California’s counterfactual path. I would report both when using TASC.</p>
+<p>I would report both results when I use TASC. From the placebos I can see how unusual the gap for California is compared with the gaps for the donors. From TASC I get an idea of the uncertainty about the untreated path for California under the model I specified.</p>
 </section>
 <section id="summary" class="level2" data-number="16.6">
 <h2 data-number="16.6" class="anchored" data-anchor-id="summary"><span class="header-section-number">16.6</span> Summary</h2>

@@ -37,13 +37,13 @@ using Printf
 using RegressionTables
 ```
 
-Once the causal effect is identified, we need an estimator. This chapter covers four: regression adjustment (RA), inverse probability weighting (IPW), augmented IPW (AIPW), and inverse-probability-weighted regression adjustment (IPWRA).
+We have identified the effect. How do we estimate it? We consider regression adjustment (RA), inverse probability weighting (IPW), augmented IPW (AIPW) and inverse-probability-weighted regression adjustment (IPWRA).
 
 ## Experimental Data
 
 With random assignment and a common treatment probability, treatment is independent of the potential outcomes. The difference in means estimates the population ATE. $$ \hat{\tau} = \bar Y_1 - \bar Y_0 $$ {#eq-estimation-1}
 
-When assignment probabilities differ by stratum, we estimate a difference within each stratum and average using the target population shares. Covariate adjustment can change the estimate in a realized sample.
+Suppose we assign treatment with different probabilities in different strata. We take the difference in means for each stratum and weight it by the proportion of the population in that stratum. Even in an experiment we may get a different estimate when we adjust for the covariates in our sample.
 
 ## Adjustment Formula
 
@@ -186,11 +186,11 @@ $$ {#eq-estimation-10}
 
 IPW removes confounding $X$ by creating a pseudo-population in which $X$ is independent of $W$. The intuition is that we can create a pseudo-population in which $X$ is independent of $W$, by weighting the observations by the inverse of the propensity score. Once $X$ is independent of $W$, $X$ is not a confounder anymore. We can then estimate the effect of $W$ on $Y$ by comparing the weighted average of $Y$ for $W=1$ and $W=0$.
 
-Suppose there are two types of people, one type has high probability to be treated, the other one has low probability to be treated. Without adjusting for the propensity score, the treated group will be dominated by the first type, and the control group will be dominated by the second type. The difference between the treated and control group will be due to the difference in the composition of the two groups, not due to the treatment effect. By weighting the observations by the inverse of the propensity score, we can create a pseudo-population in which the two groups have the same composition. The difference between the treated and control group will be due to the treatment effect.
+Suppose we have 100 high-income families and 100 low-income families. The probability of treatment is .8 for the former and .2 for the latter. On average we have 80 high-income families and 20 low-income families in the treatment group. The numbers are reversed in the control group. If income affects the outcome, part of the difference in means is due to income. Now divide 80 by .8 and 20 by .2. We get 100 in both cases. Do the same for the controls, dividing 20 by .2 and 80 by .8. We get back the original income distribution in each group.
 
 ## Doubly Robust Estimators
 
-We can model both outcome and treatment assignment, and use both models to estimate the treatment effect. The estimator is called doubly robust because it is consistent if *either* the outcome regression *or* the propensity/treatment model is correctly specified --- we only need one of the two to be right, not both.
+For RA we specify a regression for the outcome. For IPW we specify a model for the probability of treatment. What if we specify both? With a doubly robust estimator we get a consistent estimate if *either* the outcome regression *or* the propensity score model is correctly specified.
 
 ### AIPW
 
@@ -260,7 +260,7 @@ tau_aipw = mean(data.tau)
 
 ### IPWRA
 
-The idea of IPWRA is to combine RA and IPW. Basically RA with IPW weights.
+For IPWRA we use the IPW weights when we estimate the two regressions.
 
 Implementation:
 
@@ -317,6 +317,6 @@ tau_ipwra = mean(data.tau)
 
 ## Summary
 
-Under unconfoundedness and overlap, the adjustment formula turns the causal effect into an average of observed conditional means. There are four ways to estimate it. Regression adjustment models the outcome and imputes the missing potential outcome. IPW models treatment and reweights the sample so that the covariates no longer predict treatment. AIPW and IPWRA use both models, and they are consistent if either one is correctly specified.
+Under unconfoundedness and overlap we can estimate the ATE by averaging the difference in the two conditional means over the distribution of the covariates. With RA we impute the missing potential outcome by regression. With IPW we weight each observation by the reciprocal of the probability of receiving the treatment it received. In AIPW and IPWRA we use both models. Correct specification of one of the two suffices for consistency.
 
 In the 401(k) data, linear RA with covariates de-meaned at the treated means gives an ATT of \$14,160 (1,397). The interactions matter because the effect grows with income and age. In the birth-weight data, AIPW gives $-234$ g and IPWRA $-233$ g. The two use the same nuisance models, so they differ only in how the models are combined.

@@ -583,12 +583,12 @@ window.Quarto = {
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Distributions</span>: Normal, quantile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>The previous chapter assumed all causally relevant variables were observed. That is a strong assumption. In economics, ability, demand shocks, and peer effects are often unobserved.</p>
-<p>When latent confounders exist, PC and RSL-D can give the wrong graph. Here I use algorithms designed for latent variables.</p>
+<p>In the last chapter we assumed we had observed all the causally relevant variables. In economics we often have no measure of ability, a demand shock or a peer effect.</p>
+<p>If we leave out a common cause, PC and RSL-D can both give us the wrong graph. We’ll allow for such omissions here.</p>
 <section id="why-pc-fails-with-latent-variables" class="level3" data-number="25.0.1">
 <h3 data-number="25.0.1" class="anchored" data-anchor-id="why-pc-fails-with-latent-variables"><span class="header-section-number">25.0.1</span> Why PC fails with latent variables</h3>
 <p>Suppose the true graph is <span class="math inline">\(X \leftarrow U \rightarrow Y\)</span> where <span class="math inline">\(U\)</span> is unobserved. In the observed data, <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> are marginally correlated (through <span class="math inline">\(U\)</span>) and no observed conditioning set separates them. PC will incorrectly draw an edge <span class="math inline">\(X - Y\)</span> and may orient it as <span class="math inline">\(X \to Y\)</span> or <span class="math inline">\(X \leftarrow Y\)</span>, neither of which exists in the truth.</p>
-<p>With even one hidden common cause, the conditional independences among observed variables may not correspond to any DAG on the observed variables alone. We need a MAG/PAG representation.</p>
+<p>Leave out just one common cause and we may be unable to draw any DAG on the remaining variables that gives us the right conditional independences. We use a MAG and a PAG to handle this case.</p>
 </section>
 <section id="maximal-ancestral-graphs-and-pags" class="level2" data-number="25.1">
 <h2 data-number="25.1" class="anchored" data-anchor-id="maximal-ancestral-graphs-and-pags"><span class="header-section-number">25.1</span> Maximal Ancestral Graphs and PAGs</h2>
@@ -598,7 +598,7 @@ window.Quarto = {
 <li><span class="math inline">\(X \leftrightarrow Y\)</span> indicates a latent common cause with neither endpoint an ancestor of the other.</li>
 <li>No edge: <span class="math inline">\(X \perp\!\!\!\perp Y \mid Z\)</span> for some <span class="math inline">\(Z \subseteq \mathbf{O} \setminus \{X, Y\}\)</span></li>
 </ul>
-<p>The MAG over observed variables summarizes the causal and confounding relationships visible in the observed data without naming the latent variables.</p>
+<p>We draw the MAG on the variables we see. We can show the causal relations and confounding among them without naming the missing variables.</p>
 <p>Just as DAGs have Markov equivalence classes represented by CPDAGs, MAGs have equivalence classes represented by <strong>Partial Ancestral Graphs (PAGs)</strong>. In a PAG, the mark <span class="math inline">\(\circ\)</span> on an edge endpoint means “could be arrowhead or tail in some member of the equivalence class.”</p>
 <table class="caption-top table">
 <colgroup>
@@ -898,7 +898,7 @@ Figure&nbsp;25.1: Full DAG (square nodes are hidden) and true MAG skeleton over 
 </section>
 <section id="fci-algorithm" class="level2" data-number="25.3">
 <h2 data-number="25.3" class="anchored" data-anchor-id="fci-algorithm"><span class="header-section-number">25.3</span> FCI Algorithm</h2>
-<p>FCI is the extension of PC for latent variables. It starts from a complete graph, removes edges with CI tests, and then uses orientation rules that can produce bidirected edges for hidden common causes.</p>
+<p>FCI starts much as PC did. We join every pair, then use the CI tests to take edges out. In orienting what is left we can now put an arrowhead at both ends of an edge to allow for a hidden common cause.</p>
 <p><strong>How FCI extends PC:</strong></p>
 <ol type="1">
 <li><strong>Phase 1 (skeleton):</strong> Same as PC — remove edges via CI tests with growing conditioning sets.</li>
@@ -906,7 +906,7 @@ Figure&nbsp;25.1: Full DAG (square nodes are hidden) and true MAG skeleton over 
 <li><strong>Phase 3 (Possible-D-SEP pruning):</strong> For each remaining edge <span class="math inline">\(X - Y\)</span>, compute the <strong>Possible-D-SEP</strong> sets and run <em>additional</em> CI tests conditioning on their subsets, removing further edges. With latent variables, two non-adjacent observed nodes need not be separable by a subset of their neighbors — this stage is what makes FCI’s skeleton differ from PC’s, and it is the computationally expensive part. Colliders are then re-oriented on the pruned skeleton.</li>
 <li><strong>Phase 4 (rule propagation):</strong> Apply the 10 orientation rules (Zhang 2008) that propagate known marks without creating contradictions, including rules that can produce definite <span class="math inline">\(\to\)</span> and <span class="math inline">\(\leftrightarrow\)</span> edges. These rules perform no CI tests and are cheap.</li>
 </ol>
-<p>The extra marks let FCI say what is known and what remains uncertain, but the output is harder to read than a DAG.</p>
+<p>With the additional marks we can show which directions are identified and which are uncertain. The graph is also harder to read than a DAG.</p>
 <div id="69d410bd" class="cell" data-execution_count="6">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -966,7 +966,7 @@ Note
 <li><code>X1 o-&gt; X2</code>: the <span class="math inline">\(X_1\)</span> endpoint is uncertain; <span class="math inline">\(X_2\)</span> endpoint is definitely an arrowhead</li>
 <li><code>X1 o-o X2</code>: each endpoint varies across the class</li>
 </ul>
-<p>A sample mark is an estimate. Its interpretation depends on the validity of the conditional independence decisions and the graph assumptions.</p>
+<p>We estimate these marks from a sample. We have to be right about the graph assumptions and the conditional independences to interpret them this way.</p>
 </div>
 </div>
 <p>FCI recovers four of the five adjacencies with no extra edge. Its skeleton score is <span class="math inline">\(F_1=8/9\)</span>. It misses <span class="math inline">\(X_8\)</span>–<span class="math inline">\(X_7\)</span>. This matters for orientation too. We can replace the sample tests with exact separation queries in the generating DAG.</p>
@@ -990,7 +990,7 @@ Note
 <p><strong>L-MARVEL</strong> (Latent Markov Boundary Variable Elimination; <span class="citation" data-cites="mokhtarian-2025-rcd">Mokhtarian et al. (<a href="references.html#ref-mokhtarian-2025-rcd" role="doc-biblioref">2025</a>)</span>) extends the recursive MARVEL approach to handle latent confounders. Instead of exhaustive CI-test-based Markov boundary discovery, L-MARVEL uses a <strong>Gaussian precision matrix</strong> estimator:</p>
 <p><span id="eq-causal-discovery-latent-1"><span class="math display">\[\widehat{\text{Mb}}(X) = \left\{Y : \frac{|\hat P_{XY}|}{\sqrt{\hat P_{XX} \hat P_{YY}}} &gt; \tau\right\} \tag{25.1}\]</span></span></p>
 <p>where <span class="math inline">\(\hat P = \hat\Sigma^{-1}\)</span> is the precision matrix and <span class="math inline">\(\tau\)</span> is a threshold from the Fisher-Z distribution.</p>
-<p>In a Gaussian linear model, a zero in the precision matrix means conditional independence given all other variables. L-MARVEL uses this fact to estimate Markov boundaries with fewer CI tests.</p>
+<p>Suppose an off-diagonal element of the precision matrix is zero. In our Gaussian model the two variables are then independent given all the others. This saves us CI tests in estimating the Markov boundaries.</p>
 <p>The removability criterion changes for the latent case (Theorem 32). Recall: <span class="math inline">\(\text{Mb}(X)\)</span> is the Markov boundary of <span class="math inline">\(X\)</span> — the minimal conditioning set that screens <span class="math inline">\(X\)</span> off from all other variables (estimated here via the precision matrix above rather than by exhaustive CI tests) — and <span class="math inline">\(\text{Ne}(X)\)</span> is the set of variables directly adjacent to <span class="math inline">\(X\)</span> in the current skeleton. Variable <span class="math inline">\(X\)</span> is removable iff for every <span class="math inline">\(Y \in \text{Mb}(X)\)</span> and <span class="math inline">\(Z \in \text{Ne}(X) \setminus \{Y\}\)</span>, at least one of two conditions holds <span class="citation" data-cites="mokhtarian-2025-rcd">(Theorem 32 of <a href="references.html#ref-mokhtarian-2025-rcd" role="doc-biblioref">Mokhtarian et al. 2025</a>)</span>:</p>
 <p><span id="eq-causal-discovery-latent-2"><span class="math display">\[\underbrace{\exists\, W \subseteq \text{Mb}(X) \setminus \{Y,Z\}: Y \perp\!\!\!\perp Z \mid W}_{\text{Condition 1}} \quad\text{or}\quad \underbrace{\forall\, W \subseteq \text{Mb}(X) \setminus \{Y,Z\}: Y \not\perp\!\!\!\perp Z \mid W \cup \{X\}}_{\text{Condition 2}} \tag{25.2}\]</span></span></p>
 <p><strong>Intuition for the two conditions:</strong></p>
@@ -1028,8 +1028,8 @@ Note
 </div>
 <div class="callout-body-container callout-body">
 <p><strong>L-MARVEL output: skeleton only</strong></p>
-<p>L-MARVEL makes 14 tests and recovers all five adjacencies in this draw.</p>
-<p>Unlike FCI, L-MARVEL returns only the <strong>skeleton</strong> — undirected edges with no arrowhead or bidirected marks. This is a deliberate design choice: the recursive removal procedure identifies <em>adjacencies</em> efficiently but does not run the full PAG orientation phase.</p>
+<p>With 14 tests L-MARVEL picks up all five adjacencies in this sample, including the one FCI missed.</p>
+<p>Notice that we get only the <strong>skeleton</strong>. We find the <em>adjacencies</em> as we remove variables. L-MARVEL saves time by omitting the PAG orientation step in FCI. Every edge is undirected.</p>
 <p>This is still valuable. Knowing which pairs of variables are adjacent tells you which potential causal relationships to investigate further (with instruments, experiments, or domain knowledge). A missing edge means some observed conditioning set separates the two variables under the graph assumptions. It does not rule out a causal effect. In <span class="math inline">\(X \to M \to Y\)</span>, <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> are not adjacent and <span class="math inline">\(X \perp\!\!\!\perp Y \mid M\)</span>, yet the total effect of <span class="math inline">\(X\)</span> on <span class="math inline">\(Y\)</span> runs through <span class="math inline">\(M\)</span>. Before excluding a pair from a causal question, we must examine directed paths and identification.</p>
 <p>If you need orientations as well as skeleton, run FCI. If you only need to screen out non-adjacent pairs (the most common use case in large-<span class="math inline">\(p\)</span> problems), L-MARVEL’s precision matrix approach is substantially faster.</p>
 </div>
@@ -1449,7 +1449,7 @@ Figure&nbsp;25.4: CI test count distributions across 100 replications.
 </tr>
 </tbody>
 </table>
-<p>FCI and L-MARVEL serve different purposes. Use FCI when orientations matter. Use L-MARVEL when the goal is a faster skeleton screen.</p>
+<p>I would use FCI if I needed the orientations and L-MARVEL for a quick look at the skeleton.</p>
 <section id="practical-decision-guide" class="level3" data-number="25.7.1">
 <h3 data-number="25.7.1" class="anchored" data-anchor-id="practical-decision-guide"><span class="header-section-number">25.7.1</span> Practical decision guide</h3>
 <p><strong>Use PC or RSL-D when:</strong> - You are confident in causal sufficiency (all relevant variables are measured) - You want a CPDAG that you can orient further with background knowledge - RSL-D is preferred over PC when <span class="math inline">\(p &gt; 10\)</span> or the graph may be moderately dense</p>
@@ -1458,14 +1458,14 @@ Figure&nbsp;25.4: CI test count distributions across 100 replications.
 </section>
 <section id="from-discovery-to-estimation" class="level3" data-number="25.7.2">
 <h3 data-number="25.7.2" class="anchored" data-anchor-id="from-discovery-to-estimation"><span class="header-section-number">25.7.2</span> From discovery to estimation</h3>
-<p>Causal discovery is a first step, not a final answer. A reasonable workflow is:</p>
+<p>Having estimated the graph we still need to identify and estimate the effect.</p>
 <ol type="1">
 <li><strong>Discover</strong> — run FCI or L-MARVEL to get candidate adjacencies and, if using FCI, some edge marks</li>
 <li><strong>Refine</strong> — apply temporal ordering, institutional knowledge, and exclusion restrictions to orient remaining edges</li>
 <li><strong>Identify</strong> — check whether the effect of interest is identified given the refined graph (backdoor, front-door, ID algorithm)</li>
 <li><strong>Estimate</strong> — use TMLE, AIPW, or the estimators in earlier chapters</li>
 </ol>
-<p>Causal discovery narrows the space of possible structures. Domain knowledge still does the hard work.</p>
+<p>We have fewer graphs to consider. We still need to know something about the subject to choose among them.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1500,7 +1500,7 @@ Note
 </section>
 <section id="how-much-does-causal-discovery-help-in-economics" class="level2" data-number="25.8">
 <h2 data-number="25.8" class="anchored" data-anchor-id="how-much-does-causal-discovery-help-in-economics"><span class="header-section-number">25.8</span> How Much Does Causal Discovery Help in Economics?</h2>
-<p>Recovering the MAG skeleton is still far from recovering the full DAG. Much is still missing:</p>
+<p>Even if we recover the MAG skeleton exactly we still don’t have the full DAG.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -1531,7 +1531,7 @@ Note
 </tr>
 </tbody>
 </table>
-<p>For a causal question we check whether the effect is identified across the compatible graphs. Some ambiguities leave the answer unchanged. Others require additional assumptions or a different design.</p>
+<p>Do we get the same identified effect in all the compatible graphs? Sometimes the directions we can’t settle make no difference. Otherwise we may need further assumptions or a different design.</p>
 <p><strong>Where these methods do add value in economics:</strong></p>
 <ol type="1">
 <li><p><strong>Falsifying structural models.</strong> If your model implies <span class="math inline">\(X \perp\!\!\!\perp Z \mid W\)</span>, test it. A rejection means the model’s independence assumptions are inconsistent with the data — discovery tells you <em>which</em> assumptions fail before you commit to a full structural estimation.</p></li>
@@ -1539,7 +1539,7 @@ Note
 <li><p><strong>High-dimensional variable selection.</strong> With many candidate controls, knowing which pairs are conditionally independent prunes the problem before applying identification strategies. This is most useful in settings with <span class="math inline">\(p &gt; 20\)</span> variables where theory does not specify the full graph.</p></li>
 <li><p><strong>Hypothesis generation when theory is silent.</strong> For new economic phenomena — platform markets, fintech, peer effects in novel settings — where theory does not give a strong causal ordering, discovery algorithms generate hypotheses worth investigating with better-powered research designs.</p></li>
 </ol>
-<p>Causal discovery is a complement to IV, RD, DiD, and synthetic control, not a substitute. It is most useful early in a project, as a diagnostic and hypothesis-generating tool.</p>
+<p>I would use discovery early in a project to check my assumptions and suggest hypotheses. We still need to make the case for IV, RD, DiD or synthetic control.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">

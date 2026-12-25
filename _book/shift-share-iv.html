@@ -500,7 +500,7 @@ window.Quarto = {
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">ShiftShareIV</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Shift-share, or Bartik, instruments answer one specific problem, so it is clearest to write the regression down first.</p>
+<p>To see why we might want a shift-share instrument, also called a Bartik instrument, let us start with the regression we would like to run.</p>
 <p>We want the effect of a local economic shock on a local outcome. For region <span class="math inline">\(\ell\)</span>,</p>
 <p><span id="eq-shift-share-iv-structural"><span class="math display">\[
 Y_\ell \;=\; \beta X_\ell + Z_\ell'\gamma + u_\ell ,
@@ -508,7 +508,7 @@ Y_\ell \;=\; \beta X_\ell + Z_\ell'\gamma + u_\ell ,
 <p>where <span class="math inline">\(X_\ell\)</span> is the shock the region actually experienced — local import competition per worker, in the China-shock literature — and <span class="math inline">\(Y_\ell\)</span> is the outcome, say the change in the local manufacturing employment share. The parameter we want is <span class="math inline">\(\beta\)</span>.</p>
 <p>The endogenous regressor is <span class="math inline">\(X_\ell\)</span>. Regions do not receive their shocks at random. A region whose import competition rises sharply may be a region whose industries were already losing ground, and whatever caused that decline sits in <span class="math inline">\(u_\ell\)</span> and moves <span class="math inline">\(Y_\ell\)</span> on its own. Then <span class="math inline">\(\text{Cov}(X_\ell, u_\ell) \ne 0\)</span>, and OLS mixes the effect of the shock with the local conditions that produced it. We cannot sign that bias in advance; it depends on whether those local conditions push the outcome up or down.</p>
 <p>The shift-share instrument replaces the realised local shock with a predicted one, assembled from two pieces that are meant to have nothing to do with <span class="math inline">\(u_\ell\)</span>: each region’s <em>baseline</em> industry shares, fixed before the outcome period, and <em>national</em> or foreign industry-level shocks, common across regions. A region with a large baseline share in an industry is mechanically more exposed to a shock hitting that industry, and that exposure is predicted rather than realised.</p>
-<p>Building the instrument is the easy part. The difficult part is saying which of the two pieces carries the exogeneity assumption — the shares, the shocks, or both — because the two answers lead to different identification arguments, different diagnostics, and different standard errors. That is what the rest of the chapter is about.</p>
+<p>Given the shares and the shocks we can do this calculation for every region. Which do we think are exogenous, the shares or the shocks? We may be willing to make both assumptions. How we check them and how we calculate the standard errors will depend on which argument we use.</p>
 <section id="the-construction" class="level2" data-number="18.1">
 <h2 data-number="18.1" class="anchored" data-anchor-id="the-construction"><span class="header-section-number">18.1</span> The construction</h2>
 <p>For each location <span class="math inline">\(\ell\)</span> and industry <span class="math inline">\(k\)</span>, let <span class="math inline">\(s_{\ell k}\)</span> be the share of local employment in industry <span class="math inline">\(k\)</span> at baseline, and let <span class="math inline">\(g_k\)</span> be a national growth rate (or trade shock) for that industry. The shift-share instrument is</p>
@@ -524,7 +524,7 @@ B_\ell \;=\; \sum_{k=1}^{K} s_{\ell k}\, g_k.
 </section>
 <section id="two-identification-views" class="level2" data-number="18.2">
 <h2 data-number="18.2" class="anchored" data-anchor-id="two-identification-views"><span class="header-section-number">18.2</span> Two identification views</h2>
-<p>There are two ways to justify a shift-share instrument. They put the exogeneity assumption on different objects.</p>
+<p>Suppose we are willing to take the industry shocks as exogenous. Do we have to make the same assumption about the local shares? We have two arguments available to us.</p>
 <section id="share-view-gpss-2020" class="level3" data-number="18.2.1">
 <h3 data-number="18.2.1" class="anchored" data-anchor-id="share-view-gpss-2020"><span class="header-section-number">18.2.1</span> Share view (GPSS 2020)</h3>
 <p>Treat the shares <span class="math inline">\(s_{\ell k}\)</span> as the source of identifying variation, with the shocks <span class="math inline">\(g_k\)</span> acting as weights. The instrument is valid if shares are exogenous to the outcome (conditional on controls). GPSS prove that the shift-share IV is numerically equivalent to a GMM combination of <span class="math inline">\(K\)</span> just-identified IVs, one per industry share:</p>
@@ -536,12 +536,12 @@ B_\ell \;=\; \sum_{k=1}^{K} s_{\ell k}\, g_k.
 <section id="shock-view-bhj-2022" class="level3" data-number="18.2.2">
 <h3 data-number="18.2.2" class="anchored" data-anchor-id="shock-view-bhj-2022"><span class="header-section-number">18.2.2</span> Shock view (BHJ 2022)</h3>
 <p>Treat the shocks <span class="math inline">\(g_k\)</span> as the source of identifying variation. Shares are exposure weights. Under this view, shocks should be uncorrelated with the second-stage unobservables, conditional on industry-level controls. BHJ show how to rewrite the regression at the shock level.</p>
-<p>The two views are not mutually exclusive. In an application, we should be clear which one is being defended and report diagnostics for both.</p>
+<p>Both arguments could hold. We should say which one we rely on in an application and report the diagnostics for both.</p>
 </section>
 </section>
 <section id="inference" class="level2" data-number="18.3">
 <h2 data-number="18.3" class="anchored" data-anchor-id="inference"><span class="header-section-number">18.3</span> Inference</h2>
-<p>Standard OLS or cluster-robust standard errors on the regional regression <strong>underestimate uncertainty</strong> because the same industry shocks appear in many regions, inducing cross-region correlation that region-level clustering does not capture. Two corrections are now standard:</p>
+<p>Suppose two regions both have a large automobile industry. We use the same shock to automobiles in both regions. Clustering on region allows for correlation within each region. We can still <strong>underestimate the standard error</strong> since we have ignored the correlation across regions. The usual OLS standard error has the same problem. We can make the following two corrections.</p>
 <ul>
 <li><strong>Cluster on shocks (BHJ)</strong>: equivalent to running the regression at the industry-shock level. Implemented via the <code>bhj_collapse</code> function.</li>
 <li><strong>AKM SE (Adão, Kolesár, Morales 2019)</strong>: explicit formula accounting for shock-level correlation; requires custom implementation or a dedicated package.</li>
@@ -549,7 +549,7 @@ B_\ell \;=\; \sum_{k=1}^{K} s_{\ell k}\, g_k.
 </section>
 <section id="simulation-build-intuition" class="level2" data-number="18.4">
 <h2 data-number="18.4" class="anchored" data-anchor-id="simulation-build-intuition"><span class="header-section-number">18.4</span> Simulation: build intuition</h2>
-<p>Use a small DGP with regions, industries, and a known causal effect.</p>
+<p>Let’s generate data for the regions and industries so we know the effect we are trying to estimate.</p>
 <div id="cell-sim-data" class="cell" data-cache="true" data-execution_count="3">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -650,7 +650,7 @@ Shift-share IV               0.531    0.131
 True beta: 0.500</code></pre>
 </div>
 </div>
-<p>OLS is biased upward by the confounder; the shift-share IV recovers a value close to the true effect.</p>
+<p>With OLS we overestimate the effect since we left out the confounder. With the shift-share instrument we get close to the value we used in the simulation.</p>
 <section id="rotemberg-weights" class="level3" data-number="18.4.1">
 <h3 data-number="18.4.1" class="anchored" data-anchor-id="rotemberg-weights"><span class="header-section-number">18.4.1</span> Rotemberg weights</h3>
 <p>The GPSS decomposition says the shift-share IV is a weighted average of <span class="math inline">\(K\)</span> just-identified IVs (one per industry share). Compute the weights:</p>
@@ -724,7 +724,7 @@ Shift-share IV estimate: 0.5309</code></pre>
 </section>
 <section id="what-goes-wrong-when-shares-are-endogenous" class="level3" data-number="18.4.2">
 <h3 data-number="18.4.2" class="anchored" data-anchor-id="what-goes-wrong-when-shares-are-endogenous"><span class="header-section-number">18.4.2</span> What goes wrong when shares are endogenous</h3>
-<p>Now break the share-exogeneity assumption: make industry 1’s share correlated with the second-stage error. Under the share-exogeneity view of GPSS that alone makes the instrument invalid. Under a shock-assignment design, shares may correlate with local confounders. Validity instead depends on shock assignment and relevance, and precision depends on how concentrated the exposure is. A discrepancy in one realization cannot establish repeated-assignment bias.</p>
+<p>Now let’s make the share of industry 1 correlated with the error in the outcome equation. We have violated the share restriction of GPSS. What if we regard the shocks as randomly assigned? We can allow for this correlation. We still have to justify the assignment of the shocks and check relevance. How precisely we can estimate the coefficient depends in part on the concentration of exposure. From one draw we cannot tell whether we have bias over repeated assignments.</p>
 <div id="bad-shares" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -764,12 +764,12 @@ Rotemberg weight of industry 1: 0.110 (rank 3 of 20 by |α|)
 Leave-industry-1-out IV: 0.480</code></pre>
 </div>
 </div>
-<p>Holding the treatment noise, outcome noise and confounder fixed at the values in the modified example gives 0.512 with the original shares and 0.798 with the modified shares. This isolates sensitivity to share construction in the same draw. Note what the diagnostics do and do not catch here. The endogenous industry’s Rotemberg weight is unremarkable — it ranks third of twenty — because the weights measure <em>influence</em> (whose exogeneity the estimate leans on most), not <em>endogeneity</em>. An industry with a modest weight can still move the estimate substantially when its share is correlated with the error. What points to the problem is the <strong>leave-one-industry-out</strong> check: dropping industry 1 from the instrument restores an estimate close to the truth. The isolation is not clean. Renormalizing the rows put the confounder into every share, so the remaining nineteen shares still carry it; the return toward the truth says that contamination is small in this draw.</p>
+<p>How much difference did changing the shares make? I kept the confounder and the errors in the treatment and outcome equations from the second simulation. I get 0.512 with the original shares and 0.798 with the new shares. Would we have picked up the problem by looking at the Rotemberg weights? Industry 1 ranks third out of twenty. The weight tells us <em>how much we rely on the industry</em>. It tells us nothing about the <em>correlation of the share with the error</em>. Even a modest weight can make quite a difference. <strong>Leaving industry 1 out</strong> of the instrument brings us close to the true coefficient. But recall that we divided every share by the new sum. All nineteen remaining shares still depend on the confounder. It happens to matter little in this draw.</p>
 </section>
 </section>
 <section id="bhj-shock-level-inference" class="level2" data-number="18.5">
 <h2 data-number="18.5" class="anchored" data-anchor-id="bhj-shock-level-inference"><span class="header-section-number">18.5</span> BHJ shock-level inference</h2>
-<p>Collapse the location-level data to the shock level and run a weighted IV at the shock (industry) level. This reframes the identifying assumption: shocks must be uncorrelated with the shock-level aggregated outcome residual.</p>
+<p>Let’s do the IV regression again with one observation for each industry. We aggregate the regional data and use weights. Now we have to assume the shock is uncorrelated with the aggregated outcome error for the industry.</p>
 <div id="bhj" class="cell" data-cache="true" data-execution_count="8">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -790,7 +790,7 @@ BHJ shock-level IV:             0.531
 (Identical in the no-controls case)</code></pre>
 </div>
 </div>
-<p>The BHJ shock-level regression gives exactly the location-level IV estimate when there are no controls. Its value is interpretive: validity is now a statement about shocks (20 observations, one per industry) rather than locations (500 observations), and testing shock-level exogeneity is more transparent.</p>
+<p>We went from 500 observations to 20 and got exactly the same IV estimate. This is the BHJ calculation without controls. Now we can see directly which observations to use in checking the exogeneity of the shocks. We have one observation per industry.</p>
 </section>
 <section id="empirical-the-china-shock-autor-dorn-hanson-2013" class="level2" data-number="18.6">
 <h2 data-number="18.6" class="anchored" data-anchor-id="empirical-the-china-shock-autor-dorn-hanson-2013"><span class="header-section-number">18.6</span> Empirical: the China shock (Autor, Dorn, Hanson 2013)</h2>

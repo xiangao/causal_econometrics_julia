@@ -87,25 +87,19 @@ using CSV
 using Distributions: Normal, quantile
 ```
 
-Earlier chapters assumed the graph was known, or at least that we could draw
-a defensible DAG from subject knowledge. Causal discovery asks what can be
-learned about the graph from observational data.
+In the previous chapters we assumed we knew the graph or could draw a reasonable DAG based on our knowledge of the subject. How much of the graph can we learn from observational data? This is the causal discovery problem.
 
 ## What can be recovered from the data?
 
 Suppose we observe $n$ independent and identically distributed observations of $p$ variables $(X_1,\ldots,X_p)$. We would like to learn the directed acyclic graph $G$ that generated them.
 
-There is an important limit: observational data alone cannot distinguish
-between DAGs with the same conditional independence structure. The set of
-observationally equivalent DAGs is a **Markov equivalence class**. The data
-can identify this class, represented by a CPDAG, not necessarily the one true
-DAG.
+We can’t distinguish two DAGs that imply the same conditional independences by testing these independences. All such DAGs form a **Markov equivalence class** (MEC). We may be able to identify the class, represented by a CPDAG, and still have several DAGs to choose from.
 
-A CPDAG has the same skeleton (undirected edges) as all DAGs in its MEC. Some edges can be oriented (they have the same direction in every member of the MEC); others remain undirected because both directions are consistent with the CI structure.
+If we remove all the arrowheads we get the same skeleton for every DAG in the MEC. In the CPDAG we draw an arrow if all the DAGs agree on the direction. Otherwise we leave the edge undirected.
 
 ### Why some edges cannot be oriented
 
-Three DAGs are observationally equivalent — they produce the same set of conditional independences — and therefore indistinguishable from data:
+No test of conditional independence can tell the following three DAGs apart.
 
 $$X \to Y \to Z \qquad X \leftarrow Y \leftarrow Z \qquad X \leftarrow Y \to Z$$ {#eq-causal-discovery-1}
 
@@ -117,7 +111,7 @@ The structure $X \to Y \leftarrow Z$ (a **collider** at $Y$) is *not* equivalent
 
 A directed edge $X \to Y$ in the CPDAG means: in *every* DAG consistent with the data, $X$ causes $Y$. An undirected edge $X - Y$ means some consistent DAGs have $X \to Y$ and others have $X \leftarrow Y$ — data alone cannot decide.
 
-For causal estimation: once you have a CPDAG, you can use background knowledge (temporal ordering, experimental context) to orient the remaining undirected edges, and then apply identification strategies from earlier chapters.
+We may know that one variable was fixed before the other could affect it. The way we ran the experiment may also settle a direction. Having oriented the remaining edges in the CPDAG we can use our earlier identification arguments.
 
 ## Simulation
 
@@ -209,10 +203,10 @@ The **F1 score** is the harmonic mean of precision and recall, ranging from 0 (w
 - **Skeleton F1** measures whether the algorithm found the right edges regardless of direction. An edge is a true positive if it exists in both the estimated skeleton and the true one.
 - **CPDAG F1** is stricter: it compares the two graphs' directed-edge sets, with an undirected CPDAG edge represented as *both* directions. A correctly-adjacent but unoriented edge therefore contributes one true positive (the direction matching the true DAG) and one false positive (the reverse) — a partial penalty — while a wrongly oriented edge contributes a false positive and a false negative.
 
-A high skeleton F1 with lower CPDAG F1 means the algorithm found the right adjacencies but left some edges unoriented — the typical case when the MEC contains many equivalent DAGs.
+Suppose we get the skeleton exactly right and leave some edges undirected, as often happens with a large MEC. We’ll still get a lower F1 for the CPDAG.
 :::
 
-**Computational complexity:** In the worst case, PC tests all subsets of neighbors, giving exponential growth with the maximum degree. In sparse graphs this is manageable; in dense graphs it becomes prohibitive.
+**Computational complexity.** In the worst case PC tries every subset of the neighbours. The number of subsets doubles with each additional neighbour. We can usually afford this in a sparse graph. In a dense graph it can be prohibitive.
 
 ## RSL-D Algorithm
 
@@ -239,9 +233,7 @@ boundary is $\{A, B\}$, and $A$ and $B$ are dependent given $X$, so the
 condition holds. No subset of the boundary separates $A$ from $B$, so a
 criterion that asked for a separating set would wrongly keep $X$. Removing variables one by one and recording the local neighbourhood structure recovers the full CPDAG.
 
-A variable is removable if its local neighborhood can be learned before the
-rest of the graph is fully known. The algorithm removes such variables one
-at a time and records the local structure.
+For a removable variable we can find its neighbours without first estimating the whole graph. We record the local structure, remove the variable and repeat the calculation on the smaller graph.
 
 **How it works, step by step:**
 
@@ -275,7 +267,7 @@ In the side-by-side graph display:
 - A **bidirected (red) edge** $X_i \leftrightarrow X_j$ in the CPDAG display represents an *unoriented* edge: both $X_i \to X_j$ and $X_i \leftarrow X_j$ are statistically equivalent. This is **not** a hidden common cause — it means the data cannot determine direction. (Hidden common causes are a latent-variable concept, covered in the next chapter.)
 - A **missing edge** means the algorithm found a conditional independence separating those two variables.
 
-Compare the estimated CPDAG to the true DAG: extra edges are false positives (the algorithm wrongly retained a spurious association); missing edges are false negatives (a true relationship was incorrectly removed by a CI test).
+We can check the estimated CPDAG against the DAG we used to generate the data. An extra edge is a false positive. If a CI test took out a true edge we have a false negative.
 :::
 
 ```{julia}
@@ -311,7 +303,7 @@ On this dataset RSL-D typically matches or exceeds PC's accuracy while using sub
 
 ## Monte Carlo Evaluation
 
-A single dataset can be lucky. We average over 100 replications to get stable estimates.
+We might have drawn a particularly easy graph. We draw a new graph and sample each time and average over 100 replications.
 
 **What to look for in the MC results:**
 
@@ -369,14 +361,9 @@ end
 
 ## Real Data: Student Performance in PISA
 
-The simulation had a luxury real research never does: a known true DAG, so we
-could score recovery with F1. On real data there is **no ground truth**, so the
-questions change. Instead of "how close is the estimate to the truth?" we ask:
-do PC and RSL-D *agree*; what can *background knowledge* orient; and is the
-structure *stable* under resampling?
+We could ask “how close is the estimate to the truth?” in the simulation. We knew the DAG and could calculate F1. Here we have **no ground truth**. Do PC and RSL-D *agree*? Which edges can we orient with *background knowledge*? Are the results *stable* when we resample?
 
-We illustrate on the OECD's **PISA 2022** assessment, restricted to **United
-States** students and six variables with a clear substantive ordering.
+We take six variables from the OECD’s **PISA 2022** assessment for students in the **United States**. We have some idea of their ordering.
 
 | Node | Meaning | Role |
 |---|---|---|
@@ -487,16 +474,14 @@ is not optional.
 
 ### Orienting with background knowledge
 
-We propose a **tier ordering** for these variables. It treats the recorded gender and immigration-background categories as baseline attributes, followed by family resources, grade and then the test score. These are assumptions about the processes represented by the variables.
+Suppose we take recorded gender and immigration background as given, followed by family resources, grade and finally the test score. This **tier ordering** is an assumption about how the variables are determined.
 
 $$
 \{\text{GENDER}, \text{IMMIG}\} \prec \{\text{HISEI}, \text{HOMEPOS}\}
 \prec \text{GRADE} \prec \text{MATH}.
 $$ {#eq-causal-discovery-5}
 
-A cross-tier edge must point earlier→later; a within-tier edge the ordering
-cannot decide. We impose this on the discovered **skeleton**, because the
-ordering is knowledge we hold independently of how the data oriented things.
+We impose this order on the estimated **skeleton** independently of the directions PC gave us. We draw an arrow from the earlier to the later tier. Within a tier the order tells us nothing.
 
 ```{julia}
 tier_p = Dict("GENDER"=>0,"IMMIG"=>0,"HISEI"=>1,"HOMEPOS"=>1,"GRADE"=>2,"MATH"=>3)
@@ -519,7 +504,7 @@ end
 ```
 
 ::: {.callout-warning}
-**Where data-driven orientation disagreed with us.** The code lists each one-way PC edge whose direction the tier rule reverses. Such a conflict calls for checking the measurement definitions, ordering assumption and graph fit. Imposing the order changes the graph; it cannot resolve that disagreement empirically. A same-tier line leaves direction unresolved and supplies no evidence of latent confounding.
+**Where did we disagree with PC?** We list each arrow we reversed. For each one we should check what we measured, the order we assumed and the fit of the graph. Reversing the arrow by assumption doesn’t settle the question empirically. An undirected edge within a tier tells us nothing about hidden confounding.
 :::
 
 ```{julia}
@@ -541,8 +526,7 @@ two same-tier measures of family background that temporal logic cannot separate.
 
 ### Stability: does the skeleton survive resampling?
 
-A single fit can be lucky. We resample students with replacement, re-estimate
-the **weighted** PC skeleton, and record how often each edge appears.
+Would we get the same edges with another sample of students? We sample students with replacement, estimate the **weighted** PC skeleton again and count how often each edge appears.
 
 ```{julia}
 #| cache: true
@@ -602,11 +586,9 @@ subject-matter knowledge before estimating effects.
 
 ## Summary
 
-Both PC and RSL-D target the Markov equivalence class. The practical
-difference is computational: RSL-D usually uses fewer CI tests, especially as
-the graph gets denser.
+We estimate the same Markov equivalence class with PC and RSL-D. We usually save CI tests with RSL-D, particularly for a dense graph.
 
-**From CPDAG to causal estimation:** Once a CPDAG is in hand, the workflow continues as follows:
+**From CPDAG to causal estimation.** How do we estimate a causal effect once we have the CPDAG?
 
 1. **Use background knowledge to orient undirected edges.** Temporal ordering is the most common source: if the value of $X$ was fixed before $Y$ could influence it, we can rule out that reverse direction. Measurement dates alone do not establish this ordering. Domain expertise, experimental context, or exclusion restrictions can orient others.
 2. **Check identifiability.** With a fully oriented DAG, apply the backdoor, front-door, or ID algorithm (Chapter 3) to determine whether the effect of interest is identifiable.
@@ -617,9 +599,7 @@ If some edges remain undirected after exhausting background knowledge, the bound
 ::: {.callout-note}
 **What cannot be recovered from observational data alone**
 
-Both algorithms identify the CPDAG, not necessarily the true DAG. Some edge
-directions require extra assumptions, temporal ordering, or interventional
-data.
+Even if we get the CPDAG exactly right with either method, we may still need timing, other assumptions or an intervention to distinguish the DAGs.
 
-The next chapter addresses a harder problem: recovering the causal skeleton when some variables are *unobserved*.
+In the next chapter we try to recover the skeleton when some variables are *unobserved*.
 :::

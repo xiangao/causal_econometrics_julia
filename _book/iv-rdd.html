@@ -523,7 +523,7 @@ window.Quarto = {
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">RegressionTables</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>With an unobserved confounder, unconfoundedness fails. Even a randomized experiment can face this problem through noncompliance: subjects are randomly assigned but some do not comply, so the actually-treated group is self-selected and that selection may be correlated with the outcome.</p>
+<p>Suppose we assign people at random to a job training program. Some of those assigned to the program decide to stay home. If we compare the earnings of those who took the training with the earnings of those who didn’t, what have we estimated? The decision to attend may depend on the same unobserved variables that affect earnings. We randomized the offer. We can’t assume unconfoundedness for training received.</p>
 <section id="instrumental-variables" class="level2" data-number="17.1">
 <h2 data-number="17.1" class="anchored" data-anchor-id="instrumental-variables"><span class="header-section-number">17.1</span> Instrumental Variables</h2>
 <section id="uncontrolled-confounder" class="level3" data-number="17.1.1">
@@ -624,7 +624,7 @@ window.Quarto = {
 </section>
 <section id="late-identification" class="level3" data-number="17.1.5">
 <h3 data-number="17.1.5" class="anchored" data-anchor-id="late-identification"><span class="header-section-number">17.1.5</span> LATE Identification</h3>
-<p>Since we excluded defiers, and the other two groups (always-takers and never-takers) are not affected by the treatment assignment Z. The only effect we can identify is the treatment effect on the compliers. This is called the Local Average Treatment Effect (LATE).</p>
+<p>We have ruled out defiers. Changing the assignment Z makes no difference to the treatment of the always-takers and the never-takers. By exclusion it makes no difference to their outcomes either. Who is left? We can identify the average effect for the compliers. We call it the local average treatment effect (LATE).</p>
 <p>Below we write potential outcomes indexed by the instrument, <span class="math inline">\(Y(Z=z)\)</span>, rather than by treatment status, <span class="math inline">\(Y(d)\)</span>. The exclusion restriction is exactly what licenses this: since <span class="math inline">\(Y(w,1)=Y(w,0)\)</span>, <span class="math inline">\(Y\)</span> depends on <span class="math inline">\(Z\)</span> only through <span class="math inline">\(W\)</span>, so <span class="math inline">\(Y(Z=z) = Y(W(z), z) = Y(W(z))\)</span> in the usual treatment-indexed notation. For a complier (<span class="math inline">\(W(1)=1, W(0)=0\)</span>), this means <span class="math inline">\(Y(Z=1) = Y(1)\)</span> and <span class="math inline">\(Y(Z=0) = Y(0)\)</span>, so <span class="math inline">\(E[Y(Z=1)-Y(Z=0) \mid G=C]\)</span> below is exactly <span class="math inline">\(E[Y(1)-Y(0) \mid G=C]\)</span>, the LATE in treatment-indexed notation.</p>
 <p><span id="eq-iv-rdd-1"><span class="math display">\[ \small
 \begin{aligned}
@@ -1071,7 +1071,7 @@ True unconditional LATE = 0.617</code></pre>
 </section>
 <section id="regression-discontinuity-design" class="level2" data-number="17.3">
 <h2 data-number="17.3" class="anchored" data-anchor-id="regression-discontinuity-design"><span class="header-section-number">17.3</span> Regression Discontinuity Design</h2>
-<p>RDD (regression discontinuity design) is a quasi-experimental design that is used to estimate causal effects of interventions when assignment to the intervention is determined by whether a subject’s value on an observed covariate exceeds a threshold. The idea is that the assignment is as good as random, so we can estimate the causal effect of the intervention by comparing the outcomes of subjects who are just above and just below the threshold.</p>
+<p>Suppose we want to know whether winning a Senate race increases the party’s share of the vote in the next election for the same seat. We might compare a party that won by a few votes with the same party where it lost by a few votes. The margin of victory is our running variable and the cutoff is zero. We have a regression discontinuity design (RDD). What do we have to assume to attribute a jump in the outcome at zero to winning the election?</p>
 <section id="sharp-rdd" class="level3" data-number="17.3.1">
 <h3 data-number="17.3.1" class="anchored" data-anchor-id="sharp-rdd"><span class="header-section-number">17.3.1</span> Sharp RDD</h3>
 <p>We have a continuous variable <span class="math inline">\(X\)</span>, called the running variable, which determines the binary treatment <span class="math inline">\(W\)</span>. The treatment is assigned according to a threshold <span class="math inline">\(c\)</span>. The outcome variable <span class="math inline">\(Y\)</span> is a function of <span class="math inline">\(X\)</span> and <span class="math inline">\(W\)</span>.</p>
@@ -1111,7 +1111,7 @@ True unconditional LATE = 0.617</code></pre>
 <section id="identification-of-srdd" class="level3" data-number="17.3.2">
 <h3 data-number="17.3.2" class="anchored" data-anchor-id="identification-of-srdd"><span class="header-section-number">17.3.2</span> Identification of SRDD</h3>
 <p><span id="eq-iv-rdd-10"><span class="math display">\[ \tau_{RD} = \lim_{x \to c^+} E[Y|X=x] - \lim_{x \to c^-} E[Y|X=x]  \tag{17.10}\]</span></span></p>
-<p>In words, the treatment effect is the difference in the outcome from the right side and from the left side. This is the same as the difference in the outcome at the threshold, as if the treatment is assigned randomly.</p>
+<p>We take the limit of the mean outcome from the right and subtract the limit from the left. If both potential outcome means are continuous at the cutoff, the difference gives us the average treatment effect there.</p>
 </section>
 <section id="estimation-of-srdd" class="level3" data-number="17.3.3">
 <h3 data-number="17.3.3" class="anchored" data-anchor-id="estimation-of-srdd"><span class="header-section-number">17.3.3</span> Estimation of SRDD</h3>
@@ -1293,13 +1293,13 @@ True unconditional LATE = 0.617</code></pre>
 <h3 data-number="17.3.5" class="anchored" data-anchor-id="fuzzy-rdd"><span class="header-section-number">17.3.5</span> Fuzzy RDD</h3>
 <p>In fuzzy RDD, the treatment is assigned according to a threshold <span class="math inline">\(c\)</span>, but there exist non-compliance. This is similar to IV case.</p>
 <p><span id="eq-iv-rdd-11"><span class="math display">\[ \tau_{FRD} = \frac{\lim_{x \to c^+} E[Y|X=x] - \lim_{x \to c^-} E[Y|X=x]}{\lim_{x \to c^+} E[W|X=x] - \lim_{x \to c^-} E[W|X=x]}  \tag{17.11}\]</span></span></p>
-<p>For example, if food stamp eligibility is given to all households below a certain income, but not all households receive the food stamps. In other words, income does not solely determine the assignment. Cutoff point increases the probability of treatment but doesn’t completely determine treatment.</p>
+<p>Suppose a household qualifies for food stamps if its income falls below a cutoff. Does every eligible household apply for food stamps and get them? If some don’t, the probability of receiving food stamps may jump by less than one at the cutoff. We have a fuzzy RD.</p>
 <p>FRDD is IV.</p>
 </section>
 <section id="frdd-example" class="level3" data-number="17.3.6">
 <h3 data-number="17.3.6" class="anchored" data-anchor-id="frdd-example"><span class="header-section-number">17.3.6</span> FRDD Example</h3>
 <p>The main question of <span class="citation" data-cites="fetter-2013">Fetter (<a href="references.html#ref-fetter-2013" role="doc-biblioref">2013</a>)</span> is how much of the increase in the home ownership rate in the midcentury US was due to mortgage subsidies given out by the government.</p>
-<p>We’re using the running variable quarter of birth (qob), which has been centered on the quarter of birth you’d need to be to be eligible for a mortgage subsidy for fighting in the Korean War (qob_minus_kw). This determines whether you were a veteran of either the Korean War or World War II (vet_wwko).</p>
+<p>We use quarter of birth (qob) as the running variable. We subtract the cutoff quarter for Korean War eligibility to get qob_minus_kw. What we want to know first is whether the probability of having served in World War II or the Korean War (vet_wwko) changes at this cutoff.</p>
 <div id="2e9d0bd7" class="cell" data-cache="true" data-message="false" data-execution_count="15">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1425,7 +1425,7 @@ Wu-Hausman:   F(2, 56840) = 6.7536  [p = 0.0012]</code></pre>
 </div>
 </div>
 <p><code>rdrobust</code> returns a conventional estimate of 2.37 with a standard error of 4.97, and a bias-corrected estimate of 6.51 with a robust standard error of 5.76. The robust 95% interval runs from <span class="math inline">\(-4.78\)</span> to 17.80. For an effect on a probability, that says nothing.</p>
-<p>The reason is the first stage. A fuzzy RD divides the jump in the outcome by the jump in treatment at the cutoff. Here we estimate the second jump directly, with the same covariates and bandwidth.</p>
+<p>Why is the local estimate so imprecise? Recall that we divide the jump in home ownership by the jump in the probability of being a veteran. Let’s estimate the denominator using the same bandwidth and covariates.</p>
 <div id="0807c948" class="cell" data-cache="true" data-message="false" data-execution_count="17">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1557,7 +1557,7 @@ Wu-Hausman:   F(2, 56840) = 6.7536  [p = 0.0012]</code></pre>
 </div>
 </div>
 <p>Within 2.6 quarters of the cutoff, the estimated jump in veteran status is <span class="math inline">\(-0.010\)</span> (SE 0.021). The approximate 95% interval is <span class="math inline">\([-0.050, 0.030]\)</span>. Small jumps of either sign are consistent with the data, leaving the local IV ratio imprecise.</p>
-<p>2SLS finds a strong first stage because it fits one line on each side over 12 quarters and reads the jump off where the two lines meet. The steep decline near the cutoff then registers as a large jump. Its 0.17 rests on that linear specification. The local estimator drops the assumption, and the data near the cutoff then have nothing to say. The two estimates do not contradict each other. The local one is uninformative here.</p>
+<p>How then did we get 0.17 with a small standard error using 2SLS? We used 12 quarters on each side and fitted two straight lines. Evaluate both at the cutoff and take the difference. We get a large first stage. But the veteran share falls quite rapidly near the cutoff. How much of the decline we attribute to a jump depends on how we fit the trend. With only 2.6 quarters on either side we can’t even tell the sign of the jump. We learn very little about the effect from the local estimate.</p>
 </section>
 <section id="a-discrete-running-variable" class="level3" data-number="17.3.7">
 <h3 data-number="17.3.7" class="anchored" data-anchor-id="a-discrete-running-variable"><span class="header-section-number">17.3.7</span> A discrete running variable</h3>
@@ -1566,7 +1566,7 @@ Wu-Hausman:   F(2, 56840) = 6.7536  [p = 0.0012]</code></pre>
 </section>
 <section id="summary" class="level2" data-number="17.4">
 <h2 data-number="17.4" class="anchored" data-anchor-id="summary"><span class="header-section-number">17.4</span> Summary</h2>
-<p>An instrument recovers an effect when the confounder is unobserved. It must move the treatment (relevance), reach the outcome only through the treatment (exclusion) and be as good as random. With heterogeneous effects and no defiers, the Wald ratio identifies the LATE, the effect on compliers. Adding covariates linearly keeps that interpretation only under the rich-covariates condition, that the instrument’s conditional mean is linear in the covariates. RESET checks selected departures from linearity. A nonrejection establishes neither the rich-covariates condition nor exclusion. At a fuzzy cutoff, a local first-stage interval containing zero also limits what conventional Wald inference can establish. Regression discontinuity replaces the instrument with a cutoff in a running variable and assumes continuity at the cutoff. Fuzzy RDD is IV at the cutoff.</p>
+<p>What did we divide by in the job training example? The difference in the fractions taking training between those offered training and the others. Under random assignment of the offer, exclusion and no defiers this difference gives us the fraction of compliers. If it is positive we can divide the difference in mean earnings by it to get the LATE. With covariates we have to be more careful. To interpret 2SLS in general as a weighted average of conditional LATEs we need the conditional mean of the instrument to be linear in the controls. We checked some departures from linearity with RESET. Even if we don’t reject, we haven’t established linearity or exclusion. In RD we used continuity at the cutoff. In fuzzy RD we did the same division as for job training, using the two jumps. In the veterans example we couldn’t rule out zero in the denominator locally. We can’t rely on the usual Wald interval in this case.</p>
 <p>In the simulation, OLS gives 1.3571, and 2SLS gives 0.9999 against a true 1. With a nonlinear instrument propensity, the true LATE is 0.617 and the linear 2SLS converges to 0.55. The Senate incumbency effect is 7.4 percentage points. In the Korean War example, 2SLS gives 0.1702 (0.0459). The local <code>rdrobust</code> estimate, 2.37 (4.97), is uninformative, because the local first-stage estimate is close to zero and imprecise. The 2SLS first stage comes from linear fits over 12 quarters.</p>
 
 

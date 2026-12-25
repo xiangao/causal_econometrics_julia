@@ -64,8 +64,7 @@ end
 
 ## Data
 
-For this example, keep the treatment, outcome, and baseline covariates that are
-commonly used in NHEFS smoking-cessation examples.
+Let’s use the usual NHEFS variables for quitting smoking, weight change and the baseline characteristics.
 
 ```{julia}
 #| warning: false
@@ -164,15 +163,13 @@ DataFrame(
 )
 ```
 
-The graph therefore identifies the causal mean by the adjustment formula
+Given this graph we can use the adjustment formula to get the mean under each treatment,
 
 $$
 E[Y(a)] = E_X\{E(Y \mid A=a, X)\}.
 $$ {#eq-smoking-cessation-graphs-1}
 
-This formula is not a modeling claim by itself. It is the observed-data
-functional implied by the graph. Estimation still requires nuisance models for
-the outcome regression and treatment mechanism.
+Take the quitters. We calculate their mean weight change for given values of the baseline variables and average over the distribution of these variables for everybody. The graph tells us what to average. For the estimator below we still have to specify regressions for weight change and for quitting.
 
 ## Estimation with CausalEstimate
 
@@ -197,11 +194,7 @@ nhefs_result = estimate(
 effect_table("Quit smoking vs continued smoking", nhefs_result)
 ```
 
-Under the DAG, the estimate is the average effect of quitting smoking versus
-continuing smoking on weight change in the complete-case NHEFS population. The
-positive estimate is consistent with weight gain after quitting. The causal
-interpretation depends on the graph, especially the assumption that the measured
-baseline variables block the relevant backdoor paths.
+We get a positive estimate. Among the complete cases in NHEFS we estimate that on average people would gain more weight if they quit than if they continued smoking. Here we assumed that the baseline variables closed all the backdoor paths between quitting and weight change.
 
 Two settings deserve comment, because both move the number.
 
@@ -253,17 +246,11 @@ println("```")
 DataFrame(strategy = [string(sensitivity_id.strategy)])
 ```
 
-The identifying conclusion changes. Under this graph, the observed NHEFS
-variables are not enough to identify the effect. This is why the graph has to
-come before the estimator. The same data can imply different causal answers
-under different assumptions.
+We haven’t changed a single observation in the NHEFS data. We can run the same Julia program to estimate the difference. With the new graph we can no longer identify the effect. This is why we drew the graph first.
 
 ## Structured Baseline Graph
 
-The simple adjustment graph is often the clearest starting point. A more
-detailed DAG can record baseline ordering: demographics may precede education,
-smoking history, activity, and baseline weight; those variables may then affect
-quitting and later weight change.
+In the first graph we grouped the baseline variables together. Suppose we let age, sex and race affect education, smoking history, activity and baseline weight. These in turn may affect quitting and subsequent weight change.
 
 ```{julia}
 structured_edges = [
@@ -310,13 +297,10 @@ The path is blocked whatever the arrows upstream of it look like. The measured
 parents of `qsmk` are therefore still the full baseline, and the identifying
 functional is unchanged.
 
-That does not make the detail useless. It records what we believe about the
-baseline ordering, which a reader may want to see. But each arrow is a causal
-assumption that can be wrong, and here none of them is needed to identify this estimand. The grouped adjustment graph asserts less and identifies the same
-thing.
+Take the arrow from exercise to weight in 1971. We could be wrong about the direction. We drew it to show the ordering we had in mind. For identification we could have stopped with the first graph and made fewer assumptions.
 
 ## Summary
 
 We apply the graph-first workflow to the NHEFS question of how quitting smoking affects weight change from 1971 to 1982. The adjustment DAG lets the nine baseline covariates affect both quitting and weight change, and allows no unmeasured common cause beyond them. `CausalGraphs.jl` identifies the nine baseline variables as the adjustment set. AIPW with cross-fitted nuisance models on that set gives an effect of 3.45 kg, with a standard error of 0.75. The unadjusted difference is 2.54 kg in the same 1,566 complete cases. Follow-up weight is missing for 25 of 428 quitters and 38 of 1,201 continuing smokers. Generalization to the full cohort requires assumptions about follow-up. The quitting indicator also combines different quit dates and durations.
 
-The causal reading rests on the graph. Adding one bidirected edge between quitting and weight change leaves no valid adjustment set. The number can still be computed, but nothing then justifies reading it as an effect. A more detailed ordering among the baseline variables changes nothing here, because every backdoor path ends at a baseline variable we condition on.
+Why did we get the same adjustment set when we drew all these arrows? Follow a backdoor path up to the last arrow into weight change. We are conditioning on the baseline variable at the other end of this arrow. On the bidirected edge between quitting and weight change there is no such variable. We can still calculate the difference but have lost the causal interpretation.

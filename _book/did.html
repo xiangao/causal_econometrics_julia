@@ -1460,7 +1460,7 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </div>
 </div>
 </div>
-<p>So the true cohort-year ATTs are: the 2004 cohort gains 3.76, 4.02 and 4.58 in 2004, 2005 and 2006; the 2005 cohort gains 2.74 and 3.52 in 2005 and 2006; the 2006 cohort gains 1.85 in 2006. Effects grow with time since treatment and shrink across later cohorts — heterogeneity in both directions.</p>
+<p>Consider the cohort first treated in 2004. Its ATTs in 2004, 2005 and 2006 are 3.76, 4.02 and 4.58. For the 2005 cohort we have 2.74 in 2005 and 3.52 in 2006. For the 2006 cohort we have only one effect, 1.85 in 2006. The effect increases with time in treatment. At the same duration of treatment it is smaller for the later cohorts.</p>
 <p>Averaging those cells over the 559 treated observations gives a true overall ATT of <strong>3.677</strong>. That is the number ETWFE has to reproduce.</p>
 <div id="b3815e85" class="cell" data-cache="true" data-execution_count="14">
 <details open="" class="code-fold">
@@ -1687,8 +1687,8 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </div>
 </div>
 </div>
-<p>ETWFE gives 3.67 with a standard error of 0.172 and a 95% interval of <span class="math inline">\([3.33, 4.01]\)</span>, against a true 3.677. It recovers the ATT to three decimals.</p>
-<p>The same holds for the disaggregations. By time since treatment:</p>
+<p>ETWFE gives 3.67 with a standard error of 0.172 and a 95% interval of <span class="math inline">\([3.33, 4.01]\)</span>, against a true 3.677. The estimate is close to the ATT in this sample.</p>
+<p>We can also group the cells by time since treatment started.</p>
 <div id="7511eeee" class="cell" data-cache="true" data-execution_count="16">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1746,7 +1746,7 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </div>
 </div>
 </div>
-<p>Estimated 3.11, 4.02 and 4.21 at event times 0, 1 and 2, against true values of 3.11, 3.81 and 4.58. Every interval covers its truth, and the estimates reproduce the growth in the effect with exposure.</p>
+<p>At event times 0, 1 and 2 we get 3.11, 4.02 and 4.21. The true effects are 3.11, 3.81 and 4.58. We recover the increase with time in treatment and all three intervals cover.</p>
 <p>And by calendar year:</p>
 <div id="78dbb36c" class="cell" data-cache="true" data-execution_count="17">
 <details open="" class="code-fold">
@@ -1805,8 +1805,8 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </div>
 </div>
 </div>
-<p>Estimated 3.51, 3.73 and 3.70 in 2004, 2005 and 2006, against true values of 3.76, 3.49 and 3.80. Again all three intervals cover.</p>
-<p>Note that the calendar profile is nearly flat while the event-time profile rises. There is no contradiction: later calendar years mix an older cohort with large accumulated effects and a newly treated cohort with small ones, and the two movements offset. This is why the aggregation has to be chosen to match the question being asked.</p>
+<p>In 2004, 2005 and 2006 we get 3.51, 3.73 and 3.70. The true effects are 3.76, 3.49 and 3.80. Again all three intervals cover.</p>
+<p>Notice that the estimates by calendar year are almost flat. To get the true effect of 3.80 in 2006 we take a weighted average of 4.58 for the 2004 cohort, 3.52 for the 2005 cohort and 1.85 for the new cohort. We use the number of units in each cohort as weights. The smaller effects for the new entrants offset the increases for the earlier cohorts. If we are interested in how the effect varies with exposure, we should group by time since treatment.</p>
 </section>
 <section id="nonlinear-etwfe-count-and-binary-outcomes" class="level2" data-number="13.12">
 <h2 data-number="13.12" class="anchored" data-anchor-id="nonlinear-etwfe-count-and-binary-outcomes"><span class="header-section-number">13.12</span> Nonlinear ETWFE: Count and Binary Outcomes</h2>
@@ -1821,7 +1821,7 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 <p>We simulate <span class="math inline">\(N = 400\)</span> units over <span class="math inline">\(T = 6\)</span> periods, 2,400 observations. Units are split into four groups of 100 by id: the first is treated from period 3, the second from period 4, the third from period 5, and the fourth never. Each unit draws a fixed effect <span class="math inline">\(\alpha_i \sim N(0, 0.3^2)\)</span>. The log mean is <span class="math inline">\(\log \mu_{it} = 1 + 0.2t + \alpha_i + 0.4 D_{it}\)</span>, and the outcome is <span class="math inline">\(Y_{it} \sim \text{Poisson}(\mu_{it})\)</span>.</p>
 <p>The treatment effect is multiplicative and homogeneous on the log scale: every treated unit’s expected count rises by a factor of <span class="math inline">\(\exp(0.4)\)</span>, that is by <span class="math inline">\(\exp(0.4) - 1 = 0.492\)</span>, or 49%. Parallel trends holds on the log scale by construction. Here it also holds on the level scale. Cohort membership is independent of the unit effects <span class="math inline">\(\alpha_i\)</span>, so every cohort’s untreated mean, <span class="math inline">\(\exp(1 + 0.2t)\,E[e^{\alpha_i}]\)</span>, follows the same path. What differs across scales is the effect: a constant proportional effect is a larger absolute effect where the baseline is higher, so level-scale effects change over calendar time. A design where level parallel trends fails would give cohorts different untreated baseline multipliers while keeping common proportional growth.</p>
 <p>On the count scale the ATT is not 0.492. It is <span class="math inline">\(E[\mu_{it}(0) \mid \text{treated}] \times (\exp(0.4)-1)\)</span>, and the mean untreated count among treated observations is 7.518, so the true ATT is <span class="math inline">\(7.518 \times 0.4918 = 3.698\)</span> counts.</p>
-<p>The table below reports mean counts by cohort and treatment status.</p>
+<p>Let us first look at the means for each cohort before and after treatment.</p>
 <div id="de06f6f8" class="cell" data-cache="true" data-execution_count="18">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1913,7 +1913,7 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </div>
 </div>
 </div>
-<p>The never-treated group averages 5.75 counts. Treated cohorts average 3.75, 4.32 and 4.50 before treatment and 10.6, 11.8 and 12.1 after. The pre-treatment means look low only because they are drawn from earlier periods, and the time trend adds 0.2 to the log mean each period. This is exactly the comparison that a raw before-after difference would get wrong.</p>
+<p>For the never treated we get 5.75. For the three treated cohorts we get 3.75, 4.32 and 4.50 before treatment and 10.6, 11.8 and 12.1 after treatment. Why are all three means before treatment below 5.75? We use only the early periods to calculate these means. In each period we add 0.2 to the log mean even without treatment. If we simply take the difference before and after treatment we include the effect of this trend.</p>
 </section>
 <section id="poisson-etwfe" class="level3" data-number="13.12.2">
 <h3 data-number="13.12.2" class="anchored" data-anchor-id="poisson-etwfe"><span class="header-section-number">13.12.2</span> Poisson ETWFE</h3>
@@ -2146,7 +2146,7 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </section>
 <section id="sec-spatial-interference" class="level2" data-number="13.13">
 <h2 data-number="13.13" class="anchored" data-anchor-id="sec-spatial-interference"><span class="header-section-number">13.13</span> Spatial Interference</h2>
-<p>Everything in this chapter so far assumes SUTVA: one unit’s outcome does not depend on another unit’s treatment. That is not always plausible. A treated municipality may affect deforestation in nearby untreated municipalities. A vaccinated household may reduce transmission to nearby households. A labor-market policy in one commuting zone may change flows to its neighbors. With this kind of spatial spillover, the usual DiD estimand no longer has the interpretation we want. Xu <span class="citation" data-cites="xu2023">(<a href="references.html#ref-xu2023" role="doc-biblioref">2023</a>)</span> shows that ignoring interference can produce an estimand that is neither a direct effect nor a spillover effect.</p>
+<p>Suppose a program to reduce deforestation in one municipality increases deforestation in a neighboring municipality. Can we use the latter as a control? So far we have assumed SUTVA. In particular, the outcome in one municipality does not depend on the treatment in another. We have a similar problem if vaccinating one household reduces transmission to its neighbors or if a labor market policy in one commuting zone affects commuting in another. Xu <span class="citation" data-cites="xu2023">(<a href="references.html#ref-xu2023" role="doc-biblioref">2023</a>)</span> shows that in the presence of interference the usual DiD may estimate neither the direct effect nor the spillover effect.</p>
 <p>Xu <span class="citation" data-cites="xu2023 xu2026">(<a href="references.html#ref-xu2023" role="doc-biblioref">2023</a>, <a href="references.html#ref-xu2026" role="doc-biblioref">2026</a>)</span> develops a doubly robust DiD that keeps the identifying logic of conditional parallel trends but adds an exposure mapping <span class="math inline">\(G_{it} = G(i, W_{-it})\)</span> for unit <span class="math inline">\(i\)</span>’s neighborhood treatment status. The estimand is the direct ATT at exposure level <span class="math inline">\(g\)</span>,</p>
 <p><span id="eq-did-12"><span class="math display">\[ \tau_g(t, c) = \frac{1}{|S_M|} \sum_{i \in S_M} \mathbb{E}[y_{it}(c, g) - y_{it}(\infty, g) \mid z_i, C_i = c, G_{it} = g],  \tag{13.12}\]</span></span></p>
 <p>where <span class="math inline">\(C_i\)</span> is unit <span class="math inline">\(i\)</span>’s first treatment period (so <span class="math inline">\(\{C_i &gt; t\}\)</span> is the not-yet-directly-treated comparison group), <span class="math inline">\(S_M = \{C_i = c\} \cup \{C_i &gt; t\}\)</span>, and <span class="math inline">\(g\)</span> is a chosen exposure level. The DR plug-in averages three pieces over <span class="math inline">\(S_M\)</span>: an IPW term from the treated cohort, an IPW term from the not-yet-treated, and a regression-imputation term, with three propensity models (<span class="math inline">\(\eta_{tc}\)</span> for cohort, <span class="math inline">\(\eta_{tcg}\)</span> and <span class="math inline">\(\eta_{t\infty g}\)</span> for exposure) and two outcome-change regressions. It is consistent if either all three propensities or both outcome models are correctly specified.</p>
@@ -2207,7 +2207,7 @@ Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</td>
 </section>
 <section id="summary" class="level2" data-number="13.16">
 <h2 data-number="13.16" class="anchored" data-anchor-id="summary"><span class="header-section-number">13.16</span> Summary</h2>
-<p>DiD replaces unconfoundedness with parallel trends and no anticipation. The untreated trend of the treated group is taken from the control group. With staggered timing, a single TWFE coefficient averages over comparisons that can use already-treated units as controls. ETWFE fixes this by giving each cohort its own effect in each period and then aggregating. A count outcome calls for the Poisson version, which assumes parallel trends on the log scale. Spillovers, persistent outcomes and a failure of parallel trends each need their own tools: interference-robust DiD, dynamic panels, and synthetic control or synthetic DiD, which we discuss in <a href="./synthetic-control-did-tasc.html">Chapter 15</a>. Chapter 14 studies continuous-treatment DiD.</p>
+<p>What would have happened to the treated group in the absence of treatment? In DiD we use the change for the controls. We assume parallel trends and no anticipation in place of unconfoundedness. With staggered adoption, some of the comparisons in TWFE use the already treated as controls. With ETWFE we estimate an effect for each cohort and period and then take the average of interest. For the counts we used Poisson and assumed parallel trends in the log mean. We also considered DiD with interference for spillovers and dynamic panels for persistent outcomes. In Chapter 14 we allow the treatment to be continuous. In <a href="./synthetic-control-did-tasc.html">Chapter 15</a> we consider synthetic control and synthetic DiD when parallel trends are in doubt.</p>
 <p>On the minimum-wage data, ETWFE gives an ATT of <span class="math inline">\(-0.0506\)</span> (0.0125). On Wooldridge’s simulated panel it returns 3.67 against a true 3.677. In the count simulation, Poisson ETWFE gives 3.62 (0.34) counts against a true 3.698, while linear ETWFE on <span class="math inline">\(\log(Y+1)\)</span> returns 0.40, a number on a different scale.</p>
 
 

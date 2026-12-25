@@ -25,10 +25,7 @@ CairoMakie.activate!(type = "png")
 using TASC
 ```
 
-Synthetic control is often used when there is one treated unit: California,
-West Germany, the Basque Country. Usual large-sample standard errors are not
-very helpful because there is no large sample of treated units. Two
-approaches are common:
+How do we get a standard error when we have only one treated observation? We can have a long time series for California, West Germany or the Basque Country and still have only one treated unit. We can’t appeal to a large number of treated units. Here are two things we can do.
 
 - **Randomization inference**: use donor units as placebos.
 - **Model-based inference**: put a model on the counterfactual path and compute
@@ -38,16 +35,9 @@ Here I use both on the Proposition 99 panel.
 
 ## The placebo test
 
-The placebo idea is simple. Take each control unit in turn, pretend it was
-treated, and re-run synthetic control. This produces a placebo gap for each
-donor. The collection of placebo gaps is a *reference* distribution: it shows how
-large a gap this estimator returns for a unit we are prepared to treat as
-exchangeable with California. It becomes an empirical null distribution only if
-that exchangeability can be defended. In an observational setting that is an
-assumption, not something the data supply.
+Suppose we pick one of the control states and estimate a synthetic control for it. We can subtract its synthetic control from its observed sales even though it did not have Proposition 99. How big a difference do we get? Do this for each donor and we have a *reference* distribution. To use it as a null distribution we have to argue that the states are exchangeable with California under the null. In an observational study we have to justify this assumption.
 
-If California's gap is large relative to the placebo gaps, that is evidence
-against the no-effect null.
+With this assumption a large gap for California relative to the placebo gaps would be evidence against the null of no effect.
 
 ```{julia}
 #| label: setup-prop99
@@ -70,12 +60,7 @@ ca_effect = mean(ca_obs[(T0 + 1):end]) - mean(ca_cfact[(T0 + 1):end])
 @printf("California ATT (SC): %.2f packs per capita\n", ca_effect)
 ```
 
-Now run the placebo: each control state takes a turn as the "treated" unit.
-California stays out of every donor pool, so each placebo uses the other 37
-states while California uses all 38. This follows
-@abadie-diamond-hainmueller-2010. An exact reassignment argument would instead apply the same
-procedure under every allowed assignment, giving each hypothetical treated state
-the other 38 as donors.
+Let’s take each of the 38 control states in turn as the “treated” state. Following @abadie-diamond-hainmueller-2010 we leave California out. This gives us 37 donors each time. Notice that we used 38 donors for California. For an exact reassignment test we would do the same calculation for every possible assignment, using all the other 38 states as donors each time.
 
 ```{julia}
 #| label: placebo-units
@@ -144,8 +129,7 @@ when pre-treatment fit varies across units and the weights are estimated.
 
 ### The placebo plot
 
-The usual plot overlays the placebo gaps in grey and California's gap in
-black. If the black line is outside the grey cloud, California looks unusual.
+We plot the gaps for the control states in grey. How often do we see a gap as large as California’s in black?
 
 ```{julia}
 #| label: placebo-plot
@@ -168,20 +152,14 @@ fig
 
 ## The MSPE ratio test
 
-Some donor states fit California's pre-period trajectory better than others.
-A placebo state whose synthetic control fits its own pre-period poorly will
-produce a large *pre-period* gap by construction, inflating its placebo
-effect even under the sharp null. Abadie, Diamond, and Hainmueller (2015)
-propose normalising by pre-treatment fit:
+Say we get a large gap for one of the control states. We go back and see that we also had a large gap *before treatment*. We didn’t do a good job of fitting this state in the first place. Even under the sharp null we could get a large gap after treatment. Abadie, Diamond, and Hainmueller (2015) suggest the following adjustment.
 
 $$
 \text{MSPE ratio}(\ell) = \frac{\frac{1}{T - T_0}\sum_{t > T_0} (Y_{\ell t} - \hat Y_{\ell t})^2}
                               {\frac{1}{T_0}\sum_{t \le T_0} (Y_{\ell t} - \hat Y_{\ell t})^2}.
 $$ {#eq-randomization-inference-sc-1}
 
-A large ratio means post-treatment gap is large *relative to* pre-treatment
-fit. The MSPE ratio test compares California's ratio to the distribution of
-placebo ratios.
+We divide the mean squared prediction error *after treatment* by the one before treatment. A large ratio means we did much worse after treatment. We compare the ratio for California with the ratios for the placebo states.
 
 ```{julia}
 #| label: mspe-test
@@ -208,8 +186,7 @@ p_ratio = (1 + sum(placebo_ratios .>= ca_ratio)) / (length(placebo_ratios) + 1)
 @printf("One-sided placebo rank fraction (ratio): %.3f\n", p_ratio)
 ```
 
-The MSPE ratio discounts placebo states that were poorly fit before
-treatment.
+For the same post-treatment MSPE we now give a lower rank to a state with a poor fit before treatment.
 
 ```{julia}
 #| label: mspe-plot
@@ -228,9 +205,7 @@ fig
 
 ## Time placebo
 
-Another check moves the treatment date backward into the pre-period. If the
-method finds a large placebo effect before Proposition 99, the post-treatment
-effect is less credible.
+Suppose we pretend Proposition 99 took effect in 1980. If we get a large effect even before the law passed, how much confidence would we have in the estimate for the actual date?
 
 ```{julia}
 #| label: time-placebo
@@ -249,7 +224,7 @@ placebo_effect_time = mean(ca_pre[(T0_placebo + 1):end] .- ca_pre_cf[(T0_placebo
 @printf("Real effect (treatment in 1989):               %.2f\n", ca_effect)
 ```
 
-Here the time-placebo effect is much smaller than the real effect.
+We get a much smaller effect using 1980 than we do using 1989.
 
 ## TASC: a model-based band
 
@@ -285,9 +260,7 @@ outside    = (ca_obs[(T0 + 1):end] .< tasc_lower[(T0 + 1):end]) .|
         sum(outside), length(outside))
 ```
 
-The band uses the 200-iteration TASC fit, which reached its iteration limit. The count is not a predictive check. The band covers the latent signal only, so
-even with no treatment effect, observed outcomes would fall outside it more
-often than one year in twenty.
+Should we expect about one observation in twenty to fall outside the band? We calculated the band for the unobserved signal. Even without treatment we would expect more observations than that to fall outside since the observations also have noise. So counting them doesn’t check the predictive distribution. We also used the fit that stopped at the limit of 200 iterations.
 
 ```{julia}
 #| label: combined-plot
@@ -326,10 +299,7 @@ fig
 | **Smallest p possible** | $1/(N_0 + 1)$ (here ~0.026) | N/A — continuous |
 | **Sensitivity to donor pool** | High (small N0 → coarse p) | Not priced: the band is conditional on the chosen donors and model |
 
-The two strategies answer different questions. Randomization inference asks
-whether California is unusual relative to donor-state placebos. TASC asks
-how uncertain the model is about California's counterfactual path. I would
-report both when using TASC.
+I would report both results when I use TASC. From the placebos I can see how unusual the gap for California is compared with the gaps for the donors. From TASC I get an idea of the uncertainty about the untreated path for California under the model I specified.
 
 ## Summary
 

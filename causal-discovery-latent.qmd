@@ -79,20 +79,15 @@ using Combinatorics: powerset
 using Distributions: Normal, quantile
 ```
 
-The previous chapter assumed all causally relevant variables were observed.
-That is a strong assumption. In economics, ability, demand shocks, and peer
-effects are often unobserved.
+In the last chapter we assumed we had observed all the causally relevant variables. In economics we often have no measure of ability, a demand shock or a peer effect.
 
-When latent confounders exist, PC and RSL-D can give the wrong graph. Here I
-use algorithms designed for latent variables.
+If we leave out a common cause, PC and RSL-D can both give us the wrong graph. We’ll allow for such omissions here.
 
 ### Why PC fails with latent variables
 
 Suppose the true graph is $X \leftarrow U \rightarrow Y$ where $U$ is unobserved. In the observed data, $X$ and $Y$ are marginally correlated (through $U$) and no observed conditioning set separates them. PC will incorrectly draw an edge $X - Y$ and may orient it as $X \to Y$ or $X \leftarrow Y$, neither of which exists in the truth.
 
-With even one hidden common cause, the conditional independences among
-observed variables may not correspond to any DAG on the observed variables
-alone. We need a MAG/PAG representation.
+Leave out just one common cause and we may be unable to draw any DAG on the remaining variables that gives us the right conditional independences. We use a MAG and a PAG to handle this case.
 
 ## Maximal Ancestral Graphs and PAGs
 
@@ -102,9 +97,7 @@ We allow hidden variables and assume no selection throughout. We summarize the o
 - $X \leftrightarrow Y$ indicates a latent common cause with neither endpoint an ancestor of the other.
 - No edge: $X \perp\!\!\!\perp Y \mid Z$ for some $Z \subseteq \mathbf{O} \setminus \{X, Y\}$
 
-The MAG over observed variables summarizes the causal and confounding
-relationships visible in the observed data without naming the latent
-variables.
+We draw the MAG on the variables we see. We can show the causal relations and confounding among them without naming the missing variables.
 
 Just as DAGs have Markov equivalence classes represented by CPDAGs, MAGs have equivalence classes represented by **Partial Ancestral Graphs (PAGs)**. In a PAG, the mark $\circ$ on an edge endpoint means "could be arrowhead or tail in some member of the equivalence class."
 
@@ -190,9 +183,7 @@ hidden common cause of the observed variables.
 
 ## FCI Algorithm
 
-FCI is the extension of PC for latent variables. It starts from a complete
-graph, removes edges with CI tests, and then uses orientation rules that can
-produce bidirected edges for hidden common causes.
+FCI starts much as PC did. We join every pair, then use the CI tests to take edges out. In orienting what is left we can now put an arrowhead at both ends of an edge to allow for a hidden common cause.
 
 **How FCI extends PC:**
 
@@ -201,8 +192,7 @@ produce bidirected edges for hidden common causes.
 3. **Phase 3 (Possible-D-SEP pruning):** For each remaining edge $X - Y$, compute the **Possible-D-SEP** sets and run *additional* CI tests conditioning on their subsets, removing further edges. With latent variables, two non-adjacent observed nodes need not be separable by a subset of their neighbors — this stage is what makes FCI's skeleton differ from PC's, and it is the computationally expensive part. Colliders are then re-oriented on the pruned skeleton.
 4. **Phase 4 (rule propagation):** Apply the 10 orientation rules (Zhang 2008) that propagate known marks without creating contradictions, including rules that can produce definite $\to$ and $\leftrightarrow$ edges. These rules perform no CI tests and are cheap.
 
-The extra marks let FCI say what is known and what remains uncertain, but the
-output is harder to read than a DAG.
+With the additional marks we can show which directions are identified and which are uncertain. The graph is also harder to read than a DAG.
 
 ```{julia}
 sig_level = 0.01
@@ -240,7 +230,7 @@ The text representation uses ASCII edge marks:
 - `X1 o-> X2`: the $X_1$ endpoint is uncertain; $X_2$ endpoint is definitely an arrowhead
 - `X1 o-o X2`: each endpoint varies across the class
 
-A sample mark is an estimate. Its interpretation depends on the validity of the conditional independence decisions and the graph assumptions.
+We estimate these marks from a sample. We have to be right about the graph assumptions and the conditional independences to interpret them this way.
 :::
 
 FCI recovers four of the five adjacencies with
@@ -271,9 +261,7 @@ $$\widehat{\text{Mb}}(X) = \left\{Y : \frac{|\hat P_{XY}|}{\sqrt{\hat P_{XX} \ha
 
 where $\hat P = \hat\Sigma^{-1}$ is the precision matrix and $\tau$ is a threshold from the Fisher-Z distribution.
 
-In a Gaussian linear model, a zero in the precision matrix means conditional
-independence given all other variables. L-MARVEL uses this fact to estimate
-Markov boundaries with fewer CI tests.
+Suppose an off-diagonal element of the precision matrix is zero. In our Gaussian model the two variables are then independent given all the others. This saves us CI tests in estimating the Markov boundaries.
 
 The removability criterion changes for the latent case (Theorem 32). Recall: $\text{Mb}(X)$ is the Markov boundary of $X$ — the minimal conditioning set that screens $X$ off from all other variables (estimated here via the precision matrix above rather than by exhaustive CI tests) — and $\text{Ne}(X)$ is the set of variables directly adjacent to $X$ in the current skeleton. Variable $X$ is removable iff for every $Y \in \text{Mb}(X)$ and $Z \in \text{Ne}(X) \setminus \{Y\}$, at least one of two conditions holds [Theorem 32 of @mokhtarian-2025-rcd]:
 
@@ -302,9 +290,9 @@ f1_lm = f1_score(true_obs_skel, lm_skel)
 ::: {.callout-note}
 **L-MARVEL output: skeleton only**
 
-L-MARVEL makes 14 tests and recovers all five adjacencies in this draw.
+With 14 tests L-MARVEL picks up all five adjacencies in this sample, including the one FCI missed.
 
-Unlike FCI, L-MARVEL returns only the **skeleton** — undirected edges with no arrowhead or bidirected marks. This is a deliberate design choice: the recursive removal procedure identifies *adjacencies* efficiently but does not run the full PAG orientation phase.
+Notice that we get only the **skeleton**. We find the *adjacencies* as we remove variables. L-MARVEL saves time by omitting the PAG orientation step in FCI. Every edge is undirected.
 
 This is still valuable. Knowing which pairs of variables are adjacent tells you which potential causal relationships to investigate further (with instruments, experiments, or domain knowledge). A missing edge means some observed conditioning set separates the two variables under the graph assumptions. It does not rule out a causal effect. In $X \to M \to Y$, $X$ and $Y$ are not adjacent and $X \perp\!\!\!\perp Y \mid M$, yet the total effect of $X$ on $Y$ runs through $M$. Before excluding a pair from a causal question, we must examine directed paths and identification.
 
@@ -403,8 +391,7 @@ end
 | MB estimation | CI tests | CI tests | Precision matrix |
 | CI complexity | PC: $O(p^2 2^p)$ worst case; RSL-D: $O(p \cdot d \cdot |\text{MB}|^2)$ | Same as PC | Fewer (Gaussian MB pre-filters) |
 
-FCI and L-MARVEL serve different purposes. Use FCI when orientations matter.
-Use L-MARVEL when the goal is a faster skeleton screen.
+I would use FCI if I needed the orientations and L-MARVEL for a quick look at the skeleton.
 
 ### Practical decision guide
 
@@ -425,16 +412,14 @@ Use L-MARVEL when the goal is a faster skeleton screen.
 
 ### From discovery to estimation
 
-Causal discovery is a first step, not a final answer. A reasonable workflow
-is:
+Having estimated the graph we still need to identify and estimate the effect.
 
 1. **Discover** — run FCI or L-MARVEL to get candidate adjacencies and, if using FCI, some edge marks
 2. **Refine** — apply temporal ordering, institutional knowledge, and exclusion restrictions to orient remaining edges
 3. **Identify** — check whether the effect of interest is identified given the refined graph (backdoor, front-door, ID algorithm)
 4. **Estimate** — use TMLE, AIPW, or the estimators in earlier chapters
 
-Causal discovery narrows the space of possible structures. Domain knowledge
-still does the hard work.
+We have fewer graphs to consider. We still need to know something about the subject to choose among them.
 
 ::: {.callout-warning}
 **Sample size requirements**
@@ -468,8 +453,7 @@ to the two orientations.
 
 ## How Much Does Causal Discovery Help in Economics?
 
-Recovering the MAG skeleton is still far from recovering the full DAG. Much
-is still missing:
+Even if we recover the MAG skeleton exactly we still don’t have the full DAG.
 
 | What is recovered | What is still missing |
 |---|---|
@@ -478,7 +462,7 @@ is still missing:
 | True MAG | Latent nodes and their connections |
 | Full DAG | Nothing — this is the goal |
 
-For a causal question we check whether the effect is identified across the compatible graphs. Some ambiguities leave the answer unchanged. Others require additional assumptions or a different design.
+Do we get the same identified effect in all the compatible graphs? Sometimes the directions we can’t settle make no difference. Otherwise we may need further assumptions or a different design.
 
 **Where these methods do add value in economics:**
 
@@ -490,6 +474,4 @@ For a causal question we check whether the effect is identified across the compa
 
 4. **Hypothesis generation when theory is silent.** For new economic phenomena — platform markets, fintech, peer effects in novel settings — where theory does not give a strong causal ordering, discovery algorithms generate hypotheses worth investigating with better-powered research designs.
 
-Causal discovery is a complement to IV, RD, DiD, and synthetic control, not a
-substitute. It is most useful early in a project, as a diagnostic and
-hypothesis-generating tool.
+I would use discovery early in a project to check my assumptions and suggest hypotheses. We still need to make the case for IV, RD, DiD or synthetic control.

@@ -28,10 +28,7 @@ CairoMakie.activate!(type = "png")
 using CSV
 ```
 
-When the outcome is time-to-event, such as death, readmission, job exit, or
-machine failure, ordinary regression is not enough. Some observations are
-censored. We know the event had not happened by the end of follow-up, but we
-do not know the event time.
+Suppose we want to know how long it takes a patient to come back to the hospital after discharge. Some patients haven’t been readmitted when we stop following them. We know only that it takes longer. Using their follow-up times in an ordinary regression can give us a biased estimate. We have the same censoring problem with death, job exit or machine failure.
 
 We estimate crude and weighted Kaplan–Meier curves, compare restricted
 mean survival and fit a Cox model with two methods for ties. The
@@ -137,17 +134,11 @@ axislegend(ax, position = :lb, framevisible = false)
 fig
 ```
 
-The unadjusted KM curves are descriptive. They include both the treatment
-effect and baseline imbalance.
+How much of the difference between the two KM curves is due to treatment? The two groups also differ in age and sex.
 
 ## IPW-adjusted survival
 
-To adjust for age and sex we replace both counts by sums of inverse
-treatment weights. We assume consistency, exchangeability given these
-covariates and overlap. The treatment weights leave dropout independent
-of event time within each arm in this simulation. In general, independence
-given covariates alone need not justify pooling risk sets after weighting.
-We would also need to account for informative censoring.
+Instead of counting people we can add up their inverse treatment weights, both for those who die and those at risk. We assume consistency, exchangeability given age and sex and overlap. Here we generated dropout independently so that even after weighting we have independent censoring within each treatment group. In general we may have independence given age and sex and lose it when we pool the risk sets after weighting. We would then have to adjust for censoring also.
 
 We cap the weights at the pooled 99th percentile and keep the original
 weights for comparison.
@@ -218,9 +209,7 @@ The contrast $\Delta_{\text{RMST}}(\tau)=\text{RMST}_1(\tau)-\text{RMST}_0(\tau)
 is interpretable as years gained up to $\tau$. It does not require
 proportional hazards.
 
-Because the KM curve is a step function, its integral is computed exactly
-by a left rectangle sum (width times the survival value at the left
-endpoint of each segment):
+Between event times the KM estimate is constant. Multiply each interval by the survival probability at its left endpoint and add. We get the integral exactly.
 
 ```{julia}
 #| label: rmst
@@ -255,12 +244,7 @@ end
 @printf("Uncapped difference: %.3f years\n", uncapped_rmst(1) - uncapped_rmst(0))
 ```
 
-The crude difference is 0.203 years using unrounded arm estimates.
-The capped and uncapped estimates are 0.275 and 0.278 years. In the
-generating model, averaging over each arm's own baseline distribution
-gives a crude population difference of 0.195. Averaging over the same
-baseline population gives 0.271. At the population cap of 4.9543 the
-gain is 0.26891 years, compared with 0.27093 without the cap.
+Using the unrounded estimates we get a crude difference of 0.203 years. With the cap we get 0.275 and without it 0.278. In our simulation averaging over each group’s own age and sex distribution gives a population difference of 0.195. Using the same distribution gives 0.271. At the population cutoff of 4.9543 we get 0.26891 years compared with 0.27093 without capping.
 
 ### Which censoring probability enters the weight?
 
@@ -290,11 +274,7 @@ the same time, write $R$ for the denominator and $F$ for the sum of
 the failing subjects' weights. Efron's approximation uses denominators
 $R-kF/m$ for $k=0,\ldots,m-1$. Breslow's uses $R$ each time.
 
-We can fit this model directly. At each denominator the derivative
-of its log is the weighted covariate mean. The second derivative is
-the weighted covariance matrix. We accumulate both as we move backward
-through the exit times, adding all subjects at a time before counting
-failures.
+Let’s fit the model ourselves. Differentiate the log of a denominator once and we get the weighted covariate means. Differentiate again and we get the weighted covariance matrix. Working backward we add everybody leaving at each exit time to the risk set before counting the deaths.
 
 ```{julia}
 #| label: cox-ties
@@ -357,11 +337,7 @@ $[0.582,0.770]$. The generating ratio at fixed age and sex is
 $\exp(-0.4)=0.670$ at every positive time. The estimated ratios for
 one year of age and for sex coded one versus zero are 1.035 and 1.347.
 
-A marginal hazard averages over those still alive at each time.
-Treatment can change the mix of survivors even if both arms start
-with the same baseline distribution. The marginal hazard ratio can
-therefore vary over time. The five-year restricted mean difference
-answers the question in years gained.
+Whose hazards do we average in the fifth year? Only those of the survivors. Even if we start with two identical groups, treatment can change the mix of survivors and hence the marginal hazard ratio over time. The restricted mean difference gives us years gained in the first five years.
 
 ## Doubly-robust survival estimation
 

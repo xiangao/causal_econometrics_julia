@@ -498,7 +498,7 @@ window.Quarto = {
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>CairoMakie.<span class="fu">activate!</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">"png"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Bayesian methods return a posterior distribution, not only a point estimate and a standard error. For causal inference this is useful when we want uncertainty about conditional average treatment effects, policy values, or other derived quantities.</p>
+<p>Suppose we want a credible interval for the value of a treatment rule. With a Bayesian model we have the whole posterior distribution in addition to a point estimate and a standard error. We can compute the policy value or the conditional average treatment effect for each draw.</p>
 <p>The two common models in this area are:</p>
 <ol type="1">
 <li><strong>BART for causal inference</strong> (Hill 2011) — Bayesian Additive Regression Trees as a flexible outcome model.</li>
@@ -601,7 +601,7 @@ window.Quarto = {
   True ATE:            0.901</code></pre>
 </div>
 </div>
-<p>With this prior, the credible interval is close to the usual frequentist interval. With informative priors, the posterior reflects both the prior and the data.</p>
+<p>With this prior we get about the same interval for the ATE as in the frequentist analysis. An informative prior could make quite a difference.</p>
 <section id="credible-intervals-for-the-cate" class="level3" data-number="11.2.1">
 <h3 data-number="11.2.1" class="anchored" data-anchor-id="credible-intervals-for-the-cate"><span class="header-section-number">11.2.1</span> Credible intervals for the CATE</h3>
 <div id="cell-ite-credible" class="cell" data-cache="true" data-execution_count="5">
@@ -631,7 +631,7 @@ window.Quarto = {
 <p>Posterior mean of the conditional average effect at each unit’s covariates vs true τ(x) = 1 + 2 X₁. Blue band shows 95% pointwise credible interval across posterior draws.</p>
 </div>
 </div>
-<p>The blue ribbon is the pointwise 95% credible interval for the conditional average effect, given the linear model and the prior. The red dashed line is the true treatment-effect function.</p>
+<p>We know the true treatment effect here. We plot it in red with a dashed line. The blue band gives the pointwise 95% credible interval for the CATE under our linear model and prior.</p>
 </section>
 </section>
 <section id="why-use-bartbcf-in-r-instead" class="level2" data-number="11.3">
@@ -689,7 +689,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>For now, Julia users who need BART/BCF should call out to R. Reimplementing these models in Julia would be a separate package project.</p>
+<p>For the time being we can call R from Julia for BART or BCF. Writing a Julia package for these models is a separate project.</p>
 </section>
 <section id="when-to-use-bayesian-methods" class="level2" data-number="11.4">
 <h2 data-number="11.4" class="anchored" data-anchor-id="when-to-use-bayesian-methods"><span class="header-section-number">11.4</span> When to use Bayesian methods</h2>
@@ -723,7 +723,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>Bayesian methods are most useful when the posterior itself will be used: for treatment recommendations, policy values, or hierarchical models. If the target is just a well-identified ATE in a large sample, the frequentist tools are usually simpler.</p>
+<p>Do we need the posterior? It is useful in hierarchical models and when we want to decide whom to treat or evaluate a policy. For a well identified ATE in a large sample the usual frequentist calculation is simpler.</p>
 </section>
 <section id="connections" class="level2" data-number="11.5">
 <h2 data-number="11.5" class="anchored" data-anchor-id="connections"><span class="header-section-number">11.5</span> Connections</h2>

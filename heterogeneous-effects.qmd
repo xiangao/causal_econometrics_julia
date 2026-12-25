@@ -88,8 +88,7 @@ the sample size.
 
 ## A wrapper for fitting random forests
 
-To keep the code short, define a helper that fits a random forest and
-returns predictions.
+We use the following function each time we fit a random forest and predict.
 
 ```{julia}
 #| label: helper
@@ -184,7 +183,7 @@ minor predictor and shrink treatment effects toward zero.
 
 ## T-learner ("two")
 
-Fit two separate regressions, one on treated units and one on controls:
+Now we run the regression twice, once for the treated and once for the controls.
 
 ```{julia}
 #| label: t-learner
@@ -200,9 +199,7 @@ tau_T = mu1_T .- mu0_T
 @printf("T-learner CATE correlation with truth: %.3f\n", cor(tau_T, tau))
 ```
 
-The T-learner gives treatment and control separate outcome models. It can
-work well, but it can extrapolate badly when treated and control covariate
-distributions do not overlap.
+The two regressions can work quite well. But suppose we have few controls in a range of the covariates where we have many treated observations. The T-learner has to extrapolate from the controls.
 
 ## X-learner [@kunzel-2019-metalearners]
 
@@ -237,8 +234,7 @@ and the control pseudo-effects $\hat\mu_1(X) - Y$ inherit its noise. The treated
 pseudo-effects $Y - \hat\mu_0(X)$ rest on $\hat\mu_0$, fitted on the many controls,
 so there $\hat\tau_{X1}$ gets the weight $1 - \hat e(x)$, close to one.
 
-The X-learner is useful when one treatment arm is much smaller than the
-other.
+The X-learner is useful when we have many more controls than treated observations or vice versa.
 
 ## R-learner [@nie-wager-2021]
 
@@ -273,8 +269,7 @@ tau_R = rf_oof(X, pseudo_R, X, folds; weights = weights_R)
 @printf("R-learner CATE correlation with truth: %.3f\n", cor(tau_R, tau))
 ```
 
-The R-learner is often stable when overlap is reasonable because nuisance
-model errors have only second-order effects on the target.
+With reasonable overlap the R-learner often does well. Errors in estimating the nuisance functions enter only to the second order.
 
 ## DR-learner [@kennedy-2020-optimal-dr]
 
@@ -328,9 +323,7 @@ fig
 
 ## Best Linear Projection (BLP)
 
-Even if CATE is nonlinear, we often want a regression-style summary: which
-covariates are associated with larger effects? The best linear projection is
-the OLS regression of pseudo-outcomes on covariates:
+Which covariates are associated with larger effects? Even when the CATE is nonlinear we can get its best linear projection by regressing the pseudo-outcome on the covariates by OLS.
 
 $$
 (\beta_0^*, \beta^*) = \arg\min_{\beta_0, \beta} \mathbb{E}\left[(\tau(X) - \beta_0 - X'\beta)^2\right],
@@ -495,7 +488,7 @@ $$
 \pi^*(x) = \mathbb{1}\{\tau(x) > c\}.
 $$ {#eq-heterogeneous-effects-5}
 
-For interpretability, we can restrict the policy to a single threshold rule.
+For ease of interpretation we use one cutoff to decide whom to treat.
 
 ```{julia}
 #| label: policy
@@ -556,9 +549,7 @@ new `cate` command), see the
 
 ## Causal forests with panel data
 
-With panel data, unit effects can be correlated with treatment and
-covariates. A cross-sectional meta-learner can then be biased. The fixed
-effect adjustment is to demean by unit before applying the learner.
+Now we observe the same firms for several years. If a firm effect is correlated with treatment and the covariates, ignoring it can bias our estimate. We first subtract the firm means and then apply the learner.
 
 ```{julia}
 #| label: panel-dgp
@@ -614,8 +605,7 @@ tau_naive = mu1_naive .- mu0_naive
         mean(tau_naive), true_panel_ate)
 ```
 
-The within transformation removes firm-level variation and leaves the
-within-firm variation:
+We now use only the variation over time for a given firm.
 
 ```{julia}
 #| label: panel-within
@@ -643,10 +633,7 @@ w_gap = mean(df_dm.W_dm[idx_T_dm]) - mean(df_dm.W_dm[idx_C_dm])
         mean(tau_dm) / w_gap, true_panel_ate)
 ```
 
-The within transformation removes the fixed effects, and the rescaled
-contrast lands near the original ATE in this DGP, although, as the caveat
-below explains, its target need not equal it. The cost is variance, because
-identification now comes from within-firm variation.
+After removing the firm effects and rescaling the difference we come quite close to the original ATE in this example. In general the two parameters can differ. We lose precision since we use only the variation within a firm.
 
 A caveat on what this estimator targets. Splitting on $W_{dm} > 0$ vs
 $W_{dm} \le 0$ and dividing the T-learner contrast by the average
@@ -659,14 +646,7 @@ DGP is benign. Properly identified heterogeneous panel effects require a
 proper orthogonal score or a dedicated panel causal-forest / DML
 construction; treat this section as intuition, not a turnkey method.
 
-So how much does ignoring the panel cost? On this DGP the naive T-learner returns
-2.014 against a true panel ATE of 0.655 — about three times the truth — while the
-within transform gives 0.689. The magnitude is specific to this design, since
-it scales with how strongly the unit effect drives both treatment and outcome,
-but the direction is not: a unit effect that raises both leaves the naive
-estimate biased upward. Read those two numbers as the size of the confounding
-being removed, not as clean CATE accuracy figures, for the estimand reasons given
-just above.
+How much difference does the firm effect make? The true ATE is 0.655. If we pool the data and apply the T-learner we get 2.014, about three times as much. With the within transformation we get 0.689. Here a larger firm effect increases both the probability of treatment and the outcome without treatment. Hence the upward bias. Its size depends on how much the firm effect enters each equation. The comparison gives us an idea of the extent of confounding in this example. It tells us little about how well we estimate the CATE.
 
 For R's `grf::causal_forest`, pass `clusters = firm_id` so the honest sample
 split keeps each firm's observations together. Julia does not currently have

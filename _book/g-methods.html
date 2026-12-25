@@ -513,7 +513,7 @@ window.Quarto = {
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Printf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Most chapters so far use one treatment decision. Many real problems are longitudinal. Treatment changes over time, covariates respond to past treatment, and those covariates then affect future treatment. Standard regression adjustment can fail in this setting.</p>
+<p>So far we usually had one treatment decision. Suppose a patient improves after taking a drug and the doctor discontinues it. Should we control for his health at the second visit? We can get a biased estimate either way.</p>
 <blockquote class="blockquote">
 <p><strong>Related reading</strong>: The <a href="https://xiangao.github.io/blog_book/g-estimation.html">g-estimation with time-varying covariates</a> chapter of <em>Topics on Econometrics and Causal Inference</em> derives the identification result and applies the parametric g-formula to a worked binary-treatment example. The LMTP framework for continuous and modified-policy interventions is covered in <a href="https://xiangao.github.io/blog_book/lmtp.html">Longitudinal modified treatment policy (LMTP)</a> of the same book. See also <a href="./continuous-treatments.html">Continuous Treatments</a>.</p>
 </blockquote>
@@ -586,7 +586,7 @@ Naive (with L1): A0=0.474, A1=0.478, total=0.951</code></pre>
 <section id="parametric-g-formula" class="level2" data-number="21.2">
 <h2 data-number="21.2" class="anchored" data-anchor-id="parametric-g-formula"><span class="header-section-number">21.2</span> Parametric g-formula</h2>
 <p>We need three assumptions to identify the mean under a fixed regime <span class="math inline">\(\bar a\)</span>. Consistency means that a unit following <span class="math inline">\(\bar a\)</span> has outcome <span class="math inline">\(Y(\bar a)\)</span>. Sequential exchangeability requires <span class="math inline">\(Y(\bar a)\perp A_t\mid\bar A_{t-1}=\bar a_{t-1},\bar L_t\)</span> at each decision. Positivity requires a positive probability of the prescribed action at almost every history reached under that regime. Here the assignments use independent random draws given the current covariates, and both logistic probabilities lie strictly between zero and one.</p>
-<p>The g-formula averages the conditional outcome mean over the covariate histories generated under the regime.</p>
+<p>For the g-formula we average the conditional outcome mean over the covariate histories we would get under each regime.</p>
 <p><span id="eq-g-methods-1"><span class="math display">\[
 \mathbb{E}[Y(\bar a)] = \sum_{\bar l} \mathbb{E}[Y \mid \bar a, \bar l]
 \prod_{t=0}^{K} f(l_t \mid \bar a_{t-1}, \bar l_{t-1}),
@@ -658,12 +658,12 @@ Naive (with L1): A0=0.474, A1=0.478, total=0.951</code></pre>
 </section>
 <section id="iptw-for-time-varying-treatments" class="level2" data-number="21.3">
 <h2 data-number="21.3" class="anchored" data-anchor-id="iptw-for-time-varying-treatments"><span class="header-section-number">21.3</span> IPTW for time-varying treatments</h2>
-<p>IPTW reweights observations by the inverse probability of their observed treatment history. The stabilized weight is:</p>
+<p>With IPTW we use the inverse probability of the treatment sequence each person received. The stabilized weight is</p>
 <p><span id="eq-g-methods-2"><span class="math display">\[
 SW_i = \prod_{t=0}^{K} \frac{f(A_t \mid \bar A_{t-1})}{f(A_t \mid \bar A_{t-1}, \bar L_{t})}.
 \tag{21.2}\]</span></span></p>
 <p>The numerator uses treatment history only. The denominator also conditions on the covariate history up to and including <span class="math inline">\(L_t\)</span> — the covariates measured just before <span class="math inline">\(A_t\)</span>. (Skipping <span class="math inline">\(L_t\)</span> would leave the <span class="math inline">\(L_t \to A_t\)</span> confounding intact in the pseudo-population.)</p>
-<p>Under overlap and the true assignment probabilities, the stabilized weights have mean one. The unstabilized weights have mean four, one unit per treatment history. With finite second moments, stabilization weakly reduces variance on those original scales. If we rescale both sets to mean one, the ordering can reverse. Neither comparison alone determines the precision of our estimate.</p>
+<p>With overlap and the true treatment probabilities the four histories contribute one each to the mean unstabilized weight. The mean drops from four to one with stabilization. With finite second moments the variance can only fall or stay the same. Divide the unstabilized weights by four to equalize the means and the ordering can reverse. Neither comparison settles which estimate is more precise.</p>
 <div id="iptw" class="cell" data-cache="true" data-execution_count="7">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -799,15 +799,15 @@ Uncapped MSM total effect:         1.486</code></pre>
 Capped: additive 1.593, unrestricted 1.584</code></pre>
 </div>
 </div>
-<p>Capping 50 weights at 3.370 raises the additive estimate from 1.486 to 1.593. Without the additive restriction the estimates are 1.473 and 1.584. The regression table treats the weights as given. To account for their estimation in a bootstrap we resample people, refit all four treatment models, recompute the cutoff and refit the regression.</p>
+<p>We capped 50 weights at 3.370. Our estimate went from 1.486 to 1.593. If we drop the additivity assumption we go from 1.473 to 1.584. The regression treats the weights as fixed. To bootstrap the estimate we would resample people and for each sample reestimate all four treatment models, recalculate the cutoff and run the weighted regression again.</p>
 <p>Why can capping change the target? Under the true assignment probabilities, uncapped stabilization balances current treatment across covariate histories given past treatment. In this simulation let <span class="math inline">\(e_h\)</span> be the probability of treatment history <span class="math inline">\(h\)</span> given baseline and the shock to <span class="math inline">\(L_1\)</span>, and let <span class="math inline">\(q_h\)</span> be its marginal probability. With cap <span class="math inline">\(c\)</span>, the weighted mass factor becomes <span class="math display">\[
 e_h\min(q_h/e_h,c)=q_h\min(1,ce_h/q_h).
 \]</span></p>
-<p>Capping reduces the contribution of covariate profiles where the history was unlikely. Both assignment probabilities increase with baseline, and the second increases with the shock. Both variables raise the outcome. The cap therefore raises the population mean among those always treated and lowers it among those never treated. The additive regression imposes a further restriction. The size of the change above describes this sample.</p>
+<p>Whose weights do we reduce? Those of people unlikely to have their treatment history given their covariates. Both treatment probabilities increase with baseline. The second also increases with the shock. Both variables raise the outcome. So capping raises the population mean for those treated twice and lowers it for those never treated. Additivity is a further restriction. The size of the change is sample specific.</p>
 </section>
 <section id="comparing-the-estimates" class="level2" data-number="21.5">
 <h2 data-number="21.5" class="anchored" data-anchor-id="comparing-the-estimates"><span class="header-section-number">21.5</span> Comparing the estimates</h2>
-<p>The two standard regressions give 1.794 and 0.951. The g-formula gives 1.483 and the uncapped MSM gives 1.486 against a true contrast of 1.5. The difference between two estimates in one sample cannot measure bias. We need adequate models for the covariate and outcome distributions for the g-formula, and for treatment probabilities and the regime means for the weighted regression.</p>
+<p>The true difference is 1.5. Omitting the intermediate variable we get 1.794. Including it we get 0.951. We get 1.483 with the g-formula and 1.486 with the uncapped MSM. Comparing estimates in one sample doesn’t measure bias. We need adequate models for the covariate and outcome distributions with the g-formula and for treatment probabilities and regime means with the MSM.</p>
 <p>The R companion fits longitudinal TMLE on a separate draw. The two regime means use the same people. If <span class="math inline">\(D_1\)</span> and <span class="math inline">\(D_0\)</span> are their influence values, the contrast standard error is <span class="math inline">\(\mathrm{sd}(D_1-D_0)/\sqrt n\)</span>. A floor on cumulative treatment probabilities differs from our cap on stabilized weights. Suppose the two action probabilities are 0.5 and 0.01. Flooring their product at 0.01 changes the implied second probability from 0.01 to <span class="math inline">\(0.01/0.5=0.02\)</span>. The last residual receives half its intended weight. At each decision the population argument needs a correct outcome regression or a correct treatment probability as used in the weights. Valid intervals also require control of estimation and targeting errors.</p>
 </section>
 <section id="when-to-reach-for-these-methods" class="level2" data-number="21.6">

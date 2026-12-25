@@ -591,15 +591,15 @@ window.Quarto = {
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Distributions</span>: Normal, quantile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Earlier chapters assumed the graph was known, or at least that we could draw a defensible DAG from subject knowledge. Causal discovery asks what can be learned about the graph from observational data.</p>
+<p>In the previous chapters we assumed we knew the graph or could draw a reasonable DAG based on our knowledge of the subject. How much of the graph can we learn from observational data? This is the causal discovery problem.</p>
 <section id="what-can-be-recovered-from-the-data" class="level2" data-number="24.1">
 <h2 data-number="24.1" class="anchored" data-anchor-id="what-can-be-recovered-from-the-data"><span class="header-section-number">24.1</span> What can be recovered from the data?</h2>
 <p>Suppose we observe <span class="math inline">\(n\)</span> independent and identically distributed observations of <span class="math inline">\(p\)</span> variables <span class="math inline">\((X_1,\ldots,X_p)\)</span>. We would like to learn the directed acyclic graph <span class="math inline">\(G\)</span> that generated them.</p>
-<p>There is an important limit: observational data alone cannot distinguish between DAGs with the same conditional independence structure. The set of observationally equivalent DAGs is a <strong>Markov equivalence class</strong>. The data can identify this class, represented by a CPDAG, not necessarily the one true DAG.</p>
-<p>A CPDAG has the same skeleton (undirected edges) as all DAGs in its MEC. Some edges can be oriented (they have the same direction in every member of the MEC); others remain undirected because both directions are consistent with the CI structure.</p>
+<p>We can’t distinguish two DAGs that imply the same conditional independences by testing these independences. All such DAGs form a <strong>Markov equivalence class</strong> (MEC). We may be able to identify the class, represented by a CPDAG, and still have several DAGs to choose from.</p>
+<p>If we remove all the arrowheads we get the same skeleton for every DAG in the MEC. In the CPDAG we draw an arrow if all the DAGs agree on the direction. Otherwise we leave the edge undirected.</p>
 <section id="why-some-edges-cannot-be-oriented" class="level3" data-number="24.1.1">
 <h3 data-number="24.1.1" class="anchored" data-anchor-id="why-some-edges-cannot-be-oriented"><span class="header-section-number">24.1.1</span> Why some edges cannot be oriented</h3>
-<p>Three DAGs are observationally equivalent — they produce the same set of conditional independences — and therefore indistinguishable from data:</p>
+<p>No test of conditional independence can tell the following three DAGs apart.</p>
 <p><span id="eq-causal-discovery-1"><span class="math display">\[X \to Y \to Z \qquad X \leftarrow Y \leftarrow Z \qquad X \leftarrow Y \to Z \tag{24.1}\]</span></span></p>
 <p>All three imply <span class="math inline">\(X \perp\!\!\!\perp Z \mid Y\)</span> and no other CI. Their CPDAG shows <span class="math inline">\(X - Y - Z\)</span> with no arrowheads.</p>
 <p>The structure <span class="math inline">\(X \to Y \leftarrow Z\)</span> (a <strong>collider</strong> at <span class="math inline">\(Y\)</span>) is <em>not</em> equivalent: here <span class="math inline">\(X \perp\!\!\!\perp Z\)</span> but <span class="math inline">\(X \not\perp\!\!\!\perp Z \mid Y\)</span>. Because it has a unique CI signature, the <span class="math inline">\(\to Y \leftarrow\)</span> orientation is identifiable from data. Algorithms orient these colliders; non-collider edges often remain undirected.</p>
@@ -607,7 +607,7 @@ window.Quarto = {
 <section id="what-a-cpdag-tells-you" class="level3" data-number="24.1.2">
 <h3 data-number="24.1.2" class="anchored" data-anchor-id="what-a-cpdag-tells-you"><span class="header-section-number">24.1.2</span> What a CPDAG tells you</h3>
 <p>A directed edge <span class="math inline">\(X \to Y\)</span> in the CPDAG means: in <em>every</em> DAG consistent with the data, <span class="math inline">\(X\)</span> causes <span class="math inline">\(Y\)</span>. An undirected edge <span class="math inline">\(X - Y\)</span> means some consistent DAGs have <span class="math inline">\(X \to Y\)</span> and others have <span class="math inline">\(X \leftarrow Y\)</span> — data alone cannot decide.</p>
-<p>For causal estimation: once you have a CPDAG, you can use background knowledge (temporal ordering, experimental context) to orient the remaining undirected edges, and then apply identification strategies from earlier chapters.</p>
+<p>We may know that one variable was fixed before the other could affect it. The way we ran the experiment may also settle a direction. Having oriented the remaining edges in the CPDAG we can use our earlier identification arguments.</p>
 </section>
 </section>
 <section id="simulation" class="level2" data-number="24.2">
@@ -826,10 +826,10 @@ Note
 <li><strong>Skeleton F1</strong> measures whether the algorithm found the right edges regardless of direction. An edge is a true positive if it exists in both the estimated skeleton and the true one.</li>
 <li><strong>CPDAG F1</strong> is stricter: it compares the two graphs’ directed-edge sets, with an undirected CPDAG edge represented as <em>both</em> directions. A correctly-adjacent but unoriented edge therefore contributes one true positive (the direction matching the true DAG) and one false positive (the reverse) — a partial penalty — while a wrongly oriented edge contributes a false positive and a false negative.</li>
 </ul>
-<p>A high skeleton F1 with lower CPDAG F1 means the algorithm found the right adjacencies but left some edges unoriented — the typical case when the MEC contains many equivalent DAGs.</p>
+<p>Suppose we get the skeleton exactly right and leave some edges undirected, as often happens with a large MEC. We’ll still get a lower F1 for the CPDAG.</p>
 </div>
 </div>
-<p><strong>Computational complexity:</strong> In the worst case, PC tests all subsets of neighbors, giving exponential growth with the maximum degree. In sparse graphs this is manageable; in dense graphs it becomes prohibitive.</p>
+<p><strong>Computational complexity.</strong> In the worst case PC tries every subset of the neighbours. The number of subsets doubles with each additional neighbour. We can usually afford this in a sparse graph. In a dense graph it can be prohibitive.</p>
 </section>
 <section id="rsl-d-algorithm" class="level2" data-number="24.5">
 <h2 data-number="24.5" class="anchored" data-anchor-id="rsl-d-algorithm"><span class="header-section-number">24.5</span> RSL-D Algorithm</h2>
@@ -843,7 +843,7 @@ Note
 <p>In a diamond-free DAG, <span class="math inline">\(X\)</span> is removable if and only if every pair of distinct variables <span class="math inline">\(Y, Z\)</span> in its Markov boundary stays dependent when we condition on the rest of the boundary together with <span class="math inline">\(X\)</span> <span class="citation" data-cites="mokhtarian-2025-rcd">(Theorem 39 of <a href="references.html#ref-mokhtarian-2025-rcd" role="doc-biblioref">Mokhtarian et al. 2025</a>)</span>:</p>
 <p><span id="eq-causal-discovery-4"><span class="math display">\[Y \not\perp\!\!\!\perp Z \mid \bigl(\text{Mb}(X) \cup \{X\}\bigr) \setminus \{Y, Z\} \quad \text{for all distinct } Y, Z \in \text{Mb}(X) \tag{24.4}\]</span></span></p>
 <p>Each pair needs one CI test with a fixed conditioning set; there is no search over subsets. A small example shows why the condition is dependence and not separation. In <span class="math inline">\(A \to B\)</span>, <span class="math inline">\(A \to X\)</span>, <span class="math inline">\(B \to X\)</span>, the sink <span class="math inline">\(X\)</span> is removable: deleting it leaves <span class="math inline">\(A \to B\)</span>, the correct graph over the remaining variables. Its boundary is <span class="math inline">\(\{A, B\}\)</span>, and <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> are dependent given <span class="math inline">\(X\)</span>, so the condition holds. No subset of the boundary separates <span class="math inline">\(A\)</span> from <span class="math inline">\(B\)</span>, so a criterion that asked for a separating set would wrongly keep <span class="math inline">\(X\)</span>. Removing variables one by one and recording the local neighbourhood structure recovers the full CPDAG.</p>
-<p>A variable is removable if its local neighborhood can be learned before the rest of the graph is fully known. The algorithm removes such variables one at a time and records the local structure.</p>
+<p>For a removable variable we can find its neighbours without first estimating the whole graph. We record the local structure, remove the variable and repeat the calculation on the smaller graph.</p>
 <p><strong>How it works, step by step:</strong></p>
 <ol type="1">
 <li>Estimate the Markov boundary <span class="math inline">\(\text{Mb}(X)\)</span> of each variable (all variables that, conditioned on, make <span class="math inline">\(X\)</span> independent of everything else).</li>
@@ -889,7 +889,7 @@ Note
 <li>A <strong>bidirected (red) edge</strong> <span class="math inline">\(X_i \leftrightarrow X_j\)</span> in the CPDAG display represents an <em>unoriented</em> edge: both <span class="math inline">\(X_i \to X_j\)</span> and <span class="math inline">\(X_i \leftarrow X_j\)</span> are statistically equivalent. This is <strong>not</strong> a hidden common cause — it means the data cannot determine direction. (Hidden common causes are a latent-variable concept, covered in the next chapter.)</li>
 <li>A <strong>missing edge</strong> means the algorithm found a conditional independence separating those two variables.</li>
 </ul>
-<p>Compare the estimated CPDAG to the true DAG: extra edges are false positives (the algorithm wrongly retained a spurious association); missing edges are false negatives (a true relationship was incorrectly removed by a CI test).</p>
+<p>We can check the estimated CPDAG against the DAG we used to generate the data. An extra edge is a false positive. If a CI test took out a true edge we have a false negative.</p>
 </div>
 </div>
 <div class="cell" data-execution_count="8">
@@ -1286,7 +1286,7 @@ Note
 </section>
 <section id="monte-carlo-evaluation" class="level2" data-number="24.7">
 <h2 data-number="24.7" class="anchored" data-anchor-id="monte-carlo-evaluation"><span class="header-section-number">24.7</span> Monte Carlo Evaluation</h2>
-<p>A single dataset can be lucky. We average over 100 replications to get stable estimates.</p>
+<p>We might have drawn a particularly easy graph. We draw a new graph and sample each time and average over 100 replications.</p>
 <p><strong>What to look for in the MC results:</strong></p>
 <ul>
 <li>The <strong>mean skeleton F1</strong> is the headline: how often does each algorithm recover the true adjacencies?</li>
@@ -1360,8 +1360,8 @@ Figure&nbsp;24.3: Distribution of CI test counts over 100 replications. RSL-D co
 </section>
 <section id="real-data-student-performance-in-pisa" class="level2" data-number="24.8">
 <h2 data-number="24.8" class="anchored" data-anchor-id="real-data-student-performance-in-pisa"><span class="header-section-number">24.8</span> Real Data: Student Performance in PISA</h2>
-<p>The simulation had a luxury real research never does: a known true DAG, so we could score recovery with F1. On real data there is <strong>no ground truth</strong>, so the questions change. Instead of “how close is the estimate to the truth?” we ask: do PC and RSL-D <em>agree</em>; what can <em>background knowledge</em> orient; and is the structure <em>stable</em> under resampling?</p>
-<p>We illustrate on the OECD’s <strong>PISA 2022</strong> assessment, restricted to <strong>United States</strong> students and six variables with a clear substantive ordering.</p>
+<p>We could ask “how close is the estimate to the truth?” in the simulation. We knew the DAG and could calculate F1. Here we have <strong>no ground truth</strong>. Do PC and RSL-D <em>agree</em>? Which edges can we orient with <em>background knowledge</em>? Are the results <em>stable</em> when we resample?</p>
+<p>We take six variables from the OECD’s <strong>PISA 2022</strong> assessment for students in the <strong>United States</strong>. We have some idea of their ordering.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -1812,12 +1812,12 @@ Important
 </section>
 <section id="orienting-with-background-knowledge" class="level3" data-number="24.8.3">
 <h3 data-number="24.8.3" class="anchored" data-anchor-id="orienting-with-background-knowledge"><span class="header-section-number">24.8.3</span> Orienting with background knowledge</h3>
-<p>We propose a <strong>tier ordering</strong> for these variables. It treats the recorded gender and immigration-background categories as baseline attributes, followed by family resources, grade and then the test score. These are assumptions about the processes represented by the variables.</p>
+<p>Suppose we take recorded gender and immigration background as given, followed by family resources, grade and finally the test score. This <strong>tier ordering</strong> is an assumption about how the variables are determined.</p>
 <p><span id="eq-causal-discovery-5"><span class="math display">\[
 \{\text{GENDER}, \text{IMMIG}\} \prec \{\text{HISEI}, \text{HOMEPOS}\}
 \prec \text{GRADE} \prec \text{MATH}.
 \tag{24.5}\]</span></span></p>
-<p>A cross-tier edge must point earlier→later; a within-tier edge the ordering cannot decide. We impose this on the discovered <strong>skeleton</strong>, because the ordering is knowledge we hold independently of how the data oriented things.</p>
+<p>We impose this order on the estimated <strong>skeleton</strong> independently of the directions PC gave us. We draw an arrow from the earlier to the later tier. Within a tier the order tells us nothing.</p>
 <div id="63226d9d" class="cell" data-execution_count="17">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1853,7 +1853,7 @@ Warning
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>Where data-driven orientation disagreed with us.</strong> The code lists each one-way PC edge whose direction the tier rule reverses. Such a conflict calls for checking the measurement definitions, ordering assumption and graph fit. Imposing the order changes the graph; it cannot resolve that disagreement empirically. A same-tier line leaves direction unresolved and supplies no evidence of latent confounding.</p>
+<p><strong>Where did we disagree with PC?</strong> We list each arrow we reversed. For each one we should check what we measured, the order we assumed and the fit of the graph. Reversing the arrow by assumption doesn’t settle the question empirically. An undirected edge within a tier tells us nothing about hidden confounding.</p>
 </div>
 </div>
 <div id="cell-fig-pisa-oriented" class="cell" data-execution_count="18">
@@ -1883,7 +1883,7 @@ Figure&nbsp;24.5: PC skeleton oriented by the temporal/logical tiers. Cross-tier
 </section>
 <section id="stability-does-the-skeleton-survive-resampling" class="level3" data-number="24.8.4">
 <h3 data-number="24.8.4" class="anchored" data-anchor-id="stability-does-the-skeleton-survive-resampling"><span class="header-section-number">24.8.4</span> Stability: does the skeleton survive resampling?</h3>
-<p>A single fit can be lucky. We resample students with replacement, re-estimate the <strong>weighted</strong> PC skeleton, and record how often each edge appears.</p>
+<p>Would we get the same edges with another sample of students? We sample students with replacement, estimate the <strong>weighted</strong> PC skeleton again and count how often each edge appears.</p>
 <div id="7441baf4" class="cell" data-cache="true" data-execution_count="19">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1957,8 +1957,8 @@ Figure&nbsp;24.6: Bootstrap edge-selection frequency (weighted PC, 200 resamples
 </section>
 <section id="summary" class="level2" data-number="24.9">
 <h2 data-number="24.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">24.9</span> Summary</h2>
-<p>Both PC and RSL-D target the Markov equivalence class. The practical difference is computational: RSL-D usually uses fewer CI tests, especially as the graph gets denser.</p>
-<p><strong>From CPDAG to causal estimation:</strong> Once a CPDAG is in hand, the workflow continues as follows:</p>
+<p>We estimate the same Markov equivalence class with PC and RSL-D. We usually save CI tests with RSL-D, particularly for a dense graph.</p>
+<p><strong>From CPDAG to causal estimation.</strong> How do we estimate a causal effect once we have the CPDAG?</p>
 <ol type="1">
 <li><strong>Use background knowledge to orient undirected edges.</strong> Temporal ordering is the most common source: if the value of <span class="math inline">\(X\)</span> was fixed before <span class="math inline">\(Y\)</span> could influence it, we can rule out that reverse direction. Measurement dates alone do not establish this ordering. Domain expertise, experimental context, or exclusion restrictions can orient others.</li>
 <li><strong>Check identifiability.</strong> With a fully oriented DAG, apply the backdoor, front-door, or ID algorithm (Chapter 3) to determine whether the effect of interest is identifiable.</li>
@@ -1976,8 +1976,8 @@ Note
 </div>
 <div class="callout-body-container callout-body">
 <p><strong>What cannot be recovered from observational data alone</strong></p>
-<p>Both algorithms identify the CPDAG, not necessarily the true DAG. Some edge directions require extra assumptions, temporal ordering, or interventional data.</p>
-<p>The next chapter addresses a harder problem: recovering the causal skeleton when some variables are <em>unobserved</em>.</p>
+<p>Even if we get the CPDAG exactly right with either method, we may still need timing, other assumptions or an intervention to distinguish the DAGs.</p>
+<p>In the next chapter we try to recover the skeleton when some variables are <em>unobserved</em>.</p>
 </div>
 </div>
 

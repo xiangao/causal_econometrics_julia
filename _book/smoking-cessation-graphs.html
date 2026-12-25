@@ -507,7 +507,7 @@ window.Quarto = {
 <p>The treatment is <code>qsmk</code>, an indicator for quitting smoking between baseline and follow-up. The outcome is <code>wt82_71</code>, weight change over the follow-up period. This is observational data. The effect is not identified by the data alone. It is identified only after we state the adjustment assumptions in the graph.</p>
 <section id="data" class="level2" data-number="4.1">
 <h2 data-number="4.1" class="anchored" data-anchor-id="data"><span class="header-section-number">4.1</span> Data</h2>
-<p>For this example, keep the treatment, outcome, and baseline covariates that are commonly used in NHEFS smoking-cessation examples.</p>
+<p>Let’s use the usual NHEFS variables for quitting smoking, weight change and the baseline characteristics.</p>
 <div id="d4532f9d" class="cell" data-cache="true" data-message="false" data-execution_count="4">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -759,11 +759,11 @@ X -----&gt; Y</code></pre>
 </div>
 </div>
 </div>
-<p>The graph therefore identifies the causal mean by the adjustment formula</p>
+<p>Given this graph we can use the adjustment formula to get the mean under each treatment,</p>
 <p><span id="eq-smoking-cessation-graphs-1"><span class="math display">\[
 E[Y(a)] = E_X\{E(Y \mid A=a, X)\}.
 \tag{4.1}\]</span></span></p>
-<p>This formula is not a modeling claim by itself. It is the observed-data functional implied by the graph. Estimation still requires nuisance models for the outcome regression and treatment mechanism.</p>
+<p>Take the quitters. We calculate their mean weight change for given values of the baseline variables and average over the distribution of these variables for everybody. The graph tells us what to average. For the estimator below we still have to specify regressions for weight change and for quitting.</p>
 </section>
 <section id="estimation-with-causalestimate" class="level2" data-number="4.4">
 <h2 data-number="4.4" class="anchored" data-anchor-id="estimation-with-causalestimate"><span class="header-section-number">4.4</span> Estimation with CausalEstimate</h2>
@@ -817,7 +817,7 @@ E[Y(a)] = E_X\{E(Y \mid A=a, X)\}.
 </div>
 </div>
 </div>
-<p>Under the DAG, the estimate is the average effect of quitting smoking versus continuing smoking on weight change in the complete-case NHEFS population. The positive estimate is consistent with weight gain after quitting. The causal interpretation depends on the graph, especially the assumption that the measured baseline variables block the relevant backdoor paths.</p>
+<p>We get a positive estimate. Among the complete cases in NHEFS we estimate that on average people would gain more weight if they quit than if they continued smoking. Here we assumed that the baseline variables closed all the backdoor paths between quitting and weight change.</p>
 <p>Two settings deserve comment, because both move the number.</p>
 <p><strong>Folds.</strong> <code>crossfit = 5</code> is the package default and this chapter’s seed makes the comparison reproducible. Dropping to <code>crossfit = 2</code> gives 3.866 with a standard error of 1.331 — a 95% interval of <span class="math inline">\([1.26, 6.48]\)</span>, more than five kilograms wide. Five folds gives 3.452 (0.748) and ten gives 3.312 (0.737). Two folds fits each nuisance on 783 observations, and the resulting noise in the out-of-fold predictions inflates the point estimate <em>and</em> the influence-function variance at the same time. Use the default, or more.</p>
 <p><strong>Nuisance estimation.</strong> The <a href="https://xiangao.github.io/causal_econometrics_guide/smoking-cessation-graphs.html">companion R chapter</a> fits the same adjustment set by full-sample parametric nuisances (a linear outcome model interacted with treatment, a logistic propensity) and reports 3.293 with a standard error of 0.498. The propensity scores in this data set stay inside <span class="math inline">\([0.05, 0.75]\)</span>, so there is no overlap problem to explain the gap: the wider interval here is the variance price of cross-fitting flexible learners rather than trusting a correctly specified parametric model. When the parametric model is right, it wins; the cross-fit estimator protects against its being wrong.</p>
@@ -936,11 +936,11 @@ E[Y(a)] = E_X\{E(Y \mid A=a, X)\}.
 </div>
 </div>
 </div>
-<p>The identifying conclusion changes. Under this graph, the observed NHEFS variables are not enough to identify the effect. This is why the graph has to come before the estimator. The same data can imply different causal answers under different assumptions.</p>
+<p>We haven’t changed a single observation in the NHEFS data. We can run the same Julia program to estimate the difference. With the new graph we can no longer identify the effect. This is why we drew the graph first.</p>
 </section>
 <section id="structured-baseline-graph" class="level2" data-number="4.6">
 <h2 data-number="4.6" class="anchored" data-anchor-id="structured-baseline-graph"><span class="header-section-number">4.6</span> Structured Baseline Graph</h2>
-<p>The simple adjustment graph is often the clearest starting point. A more detailed DAG can record baseline ordering: demographics may precede education, smoking history, activity, and baseline weight; those variables may then affect quitting and later weight change.</p>
+<p>In the first graph we grouped the baseline variables together. Suppose we let age, sex and race affect education, smoking history, activity and baseline weight. These in turn may affect quitting and subsequent weight change.</p>
 <div id="defb2626" class="cell" data-execution_count="14">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -1003,12 +1003,12 @@ E[Y(a)] = E_X\{E(Y \mid A=a, X)\}.
 </div>
 </div>
 <p>The check returns <code>true</code>, and the reason is worth spelling out, because it is not an accident of this data set. Every arrow we added runs between baseline variables, and every baseline variable is pre-treatment and in the adjustment set. A back-door path from <code>qsmk</code> to <code>wt82_71</code> has to leave <code>qsmk</code> through an incoming arrow, travel among the baseline variables, and then enter <code>wt82_71</code> from one of them. That last baseline variable has an arrow pointing into the outcome, so on this path it is a non-collider, and we are conditioning on it. The path is blocked whatever the arrows upstream of it look like. The measured parents of <code>qsmk</code> are therefore still the full baseline, and the identifying functional is unchanged.</p>
-<p>That does not make the detail useless. It records what we believe about the baseline ordering, which a reader may want to see. But each arrow is a causal assumption that can be wrong, and here none of them is needed to identify this estimand. The grouped adjustment graph asserts less and identifies the same thing.</p>
+<p>Take the arrow from exercise to weight in 1971. We could be wrong about the direction. We drew it to show the ordering we had in mind. For identification we could have stopped with the first graph and made fewer assumptions.</p>
 </section>
 <section id="summary" class="level2" data-number="4.7">
 <h2 data-number="4.7" class="anchored" data-anchor-id="summary"><span class="header-section-number">4.7</span> Summary</h2>
 <p>We apply the graph-first workflow to the NHEFS question of how quitting smoking affects weight change from 1971 to 1982. The adjustment DAG lets the nine baseline covariates affect both quitting and weight change, and allows no unmeasured common cause beyond them. <code>CausalGraphs.jl</code> identifies the nine baseline variables as the adjustment set. AIPW with cross-fitted nuisance models on that set gives an effect of 3.45 kg, with a standard error of 0.75. The unadjusted difference is 2.54 kg in the same 1,566 complete cases. Follow-up weight is missing for 25 of 428 quitters and 38 of 1,201 continuing smokers. Generalization to the full cohort requires assumptions about follow-up. The quitting indicator also combines different quit dates and durations.</p>
-<p>The causal reading rests on the graph. Adding one bidirected edge between quitting and weight change leaves no valid adjustment set. The number can still be computed, but nothing then justifies reading it as an effect. A more detailed ordering among the baseline variables changes nothing here, because every backdoor path ends at a baseline variable we condition on.</p>
+<p>Why did we get the same adjustment set when we drew all these arrows? Follow a backdoor path up to the last arrow into weight change. We are conditioning on the baseline variable at the other end of this arrow. On the bidirected edge between quitting and weight change there is no such variable. We can still calculate the difference but have lost the causal interpretation.</p>
 
 
 </section>

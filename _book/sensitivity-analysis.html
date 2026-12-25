@@ -523,7 +523,7 @@ window.Quarto = {
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>CairoMakie.<span class="fu">activate!</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">"png"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>The previous chapters often treat identification as yes or no. Applied work is usually less clean. We may believe the adjustment set is good, but still worry about some remaining confounding. Sensitivity analysis asks a practical question: how strong would unmeasured confounding have to be to change the conclusion?</p>
+<p>How much weight do we gain if we quit smoking? We have already estimated the effect of quitting on weight gain. Suppose we left out one variable in the regression. How much difference would it make to our estimate?</p>
 <blockquote class="blockquote">
 <p><strong>Related reading</strong>: An extended treatment of the Cinelli-Hazlett robustness value and benchmark interpretations appears in the <a href="https://xiangao.github.io/blog_book/sensitivity-analysis.html">companion blog chapter on sensitivity analysis</a> of <em>Topics on Econometrics and Causal Inference</em>.</p>
 </blockquote>
@@ -650,7 +650,7 @@ Mean weight gain (untreated): 1.98 kg</code></pre>
 Adjusted ACE estimate: 3.381 kg  (SE = 0.441)</code></pre>
 </div>
 </div>
-<p>The adjusted estimate is 3.381 kg with a standard error of 0.441, larger than the naive 2.54 kg. Adjustment moved the answer away from zero, not toward it. But the identification assumption requires that we have controlled for <em>all</em> relevant confounders. What if we missed one — say, a propensity to gain weight that also correlates with quitting decisions? Sensitivity analysis addresses this directly.</p>
+<p>When we include the nine variables in the regression, the estimate goes up from 2.54 kg to 3.381 kg, with a standard error of 0.441. Have we controlled for <em>all</em> the confounders? Suppose smokers who tend to gain weight are reluctant to quit. We observe their weight in 1971. We do not observe their tendency to gain weight.</p>
 </section>
 <section id="cinelli-hazlett-ovb-bounds" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="cinelli-hazlett-ovb-bounds"><span class="header-section-number">5.2</span> Cinelli-Hazlett OVB bounds</h2>
@@ -859,7 +859,7 @@ Robustness value, q = 1, alpha = 0.05:  13.47%</code></pre>
 <p>Cinelli-Hazlett sensitivity contour, with the axes cut at 0.06 and 0.006 so the benchmark labels stay legible. Contours give the adjusted estimate at each pair of partial R-squared values. Diamonds mark confounders as strong as 1x, 2x and 3x smokeintensity and smokeyrs, with the implied estimate in parentheses. The contour reaching zero lies far outside this window.</p>
 </div>
 </div>
-<p>All six benchmark points sit below 0.05 on the treatment axis and below 0.005 on the outcome axis, in the region where the adjusted estimate stays above 3 kg. The contour that reaches zero is a long way out.</p>
+<p>For all six points the partial R-squared is less than 0.05 for quitting and less than 0.005 for weight change. At each point we still get an estimate of more than 3 kg. We are quite far from the zero contour.</p>
 </section>
 <section id="e-values-for-risk-ratios" class="level2" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="e-values-for-risk-ratios"><span class="header-section-number">5.3</span> E-values for risk ratios</h2>
@@ -907,8 +907,8 @@ E-value (confidence limit): 1.53</code></pre>
 <li><strong>E-value (confidence interval)</strong>: the minimum strength needed to shift the lower confidence bound to 1.</li>
 </ul>
 <p>The adjusted risk ratio is 1.218, with a 95% interval of <span class="math inline">\([1.135, 1.307]\)</span>. Quitters are about 22% more likely to gain any weight. The E-value for the point estimate is 1.73: an unmeasured confounder with risk-ratio associations of 1.73 with both quitting and weight gain, beyond the nine measured covariates, could account for the whole association, and one below 1.73 on both could not. The E-value for the confidence limit is 1.53, the strength that would push the lower bound to 1.</p>
-<p>An E-value much greater than 1 suggests the result is hard to explain by unmeasured confounding. An E-value close to 1 means a modest unmeasured confounder could overturn the conclusion. At 1.73 this result sits in between: a confounder as strong as that is not implausible, but it would have to be unrelated to everything already in the model.</p>
-<p>The useful part of the E-value is that it is on the risk-ratio scale. It can be explained without specifying a model for the unobserved confounder.</p>
+<p>Is 1.73 large? If the E-value is close to 1, a small amount of confounding will do. The larger the E-value, the more difficult it is to explain away the estimate. An association of 1.73 seems quite possible. But how much of the association remains after we control for age, initial weight and the other seven variables? This is the association we need to consider.</p>
+<p>We can discuss both associations in terms of risk ratios without specifying a model for the omitted variable.</p>
 </section>
 <section id="rosenbaum-bounds-matched-estimators" class="level2" data-number="5.4">
 <h2 data-number="5.4" class="anchored" data-anchor-id="rosenbaum-bounds-matched-estimators"><span class="header-section-number">5.4</span> Rosenbaum bounds (matched estimators)</h2>
@@ -1081,12 +1081,12 @@ Mean paired difference (matched ATT): 2.926 kg</code></pre>
 </div>
 </div>
 <p>The first tested <span class="math inline">\(\Gamma\)</span> at which the upper p-value exceeds 0.05 is 1.75. This is the first value <em>on the 0.25 grid</em> at which significance is lost; the true crossing lies between 1.50 and 1.75, and a finer grid would locate it more precisely. The convention in applied work is often to report the largest <span class="math inline">\(\Gamma\)</span> at which significance is retained, which here is 1.50.</p>
-<p>So hidden bias that made one member of a matched pair up to about 1.5 times more likely to quit than the other would leave the result significant, and bias beyond that would not.</p>
+<p>Take two smokers in a pair. Even if the odds of quitting for one are 1.5 times those for the other, we still reject at the 5% level. At 1.75 we can no longer say so.</p>
 </section>
 <section id="the-marginal-sensitivity-model-weighting-estimators" class="level2" data-number="5.5">
 <h2 data-number="5.5" class="anchored" data-anchor-id="the-marginal-sensitivity-model-weighting-estimators"><span class="header-section-number">5.5</span> The marginal sensitivity model (weighting estimators)</h2>
 <p>The model below is Tan’s <span class="citation" data-cites="tan-2006-distributional">(<a href="references.html#ref-tan-2006-distributional" role="doc-biblioref">2006</a>)</span>, in the form used by <span class="citation" data-cites="zhao-small-bhattacharya-2019">Zhao, Small, and Bhattacharya (<a href="references.html#ref-zhao-small-bhattacharya-2019" role="doc-biblioref">2019</a>)</span>. The sharp bounds are those of <span class="citation" data-cites="dorn-guo-2023">Dorn and Guo (<a href="references.html#ref-dorn-guo-2023" role="doc-biblioref">2023</a>)</span>.</p>
-<p>Rosenbaum’s model compares the two units of a matched pair. Weighting estimators have no pairs. They weight each unit by the inverse of its estimated propensity score, so the natural bound compares each unit’s true propensity with that score.</p>
+<p>With IPW we have no matched pair. For each smoker we estimate the probability of quitting using the nine variables and use it to calculate the weight. How much would the odds of quitting change for the same smoker if we included the omitted variable?</p>
 <p>Let <span class="math inline">\(Z\)</span> be the treatment indicator, <span class="math inline">\(X\)</span> the observed covariates and <span class="math inline">\(U\)</span> an unobserved confounder. The nominal propensity score <span class="math inline">\(e(x) = P(Z = 1 \mid X = x)\)</span> is the one we estimate. The true propensity score <span class="math inline">\(e_0(x, u) = P(Z = 1 \mid X = x, U = u)\)</span> also conditions on <span class="math inline">\(U\)</span>. Let <span class="math inline">\(\Lambda \ge 1\)</span> be the sensitivity parameter. The marginal sensitivity model assumes, for all <span class="math inline">\(x\)</span> and <span class="math inline">\(u\)</span>,</p>
 <p><span id="eq-sensitivity-msm"><span class="math display">\[
 \frac{1}{\Lambda} \le \frac{e_0(x,u) / \{1 - e_0(x,u)\}}{e(x) / \{1 - e(x)\}} \le \Lambda
@@ -1340,7 +1340,7 @@ Mean paired difference (matched ATT): 2.926 kg</code></pre>
 <section id="what-about-partial-identification" class="level2" data-number="5.6">
 <h2 data-number="5.6" class="anchored" data-anchor-id="what-about-partial-identification"><span class="header-section-number">5.6</span> What about partial identification?</h2>
 <p>The bounding tradition here starts with Manski <span class="citation" data-cites="manski-1990-bounds">(<a href="references.html#ref-manski-1990-bounds" role="doc-biblioref">1990</a>)</span>; Lee <span class="citation" data-cites="lee-2009-bounds">(<a href="references.html#ref-lee-2009-bounds" role="doc-biblioref">2009</a>)</span> gives the treatment-selection bounds used in applied work.</p>
-<p>When sensitivity analysis shows the point estimate is fragile, partial identification is often the next step. Instead of one estimate, report bounds under weaker assumptions.</p>
+<p>Suppose a small change in our assumptions makes a large difference to the estimate. What bounds can we put on the effect if we relax the assumptions?</p>
 <p>The Manski (1990) “no-assumption” bounds say:</p>
 <p><span id="eq-sensitivity-analysis-1"><span class="math display">\[
 \begin{aligned}

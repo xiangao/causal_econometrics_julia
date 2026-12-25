@@ -20,7 +20,7 @@ using GeometryBasics
 
 ## Why Do We Need Tools for Causal Inference?
 
-Association is not causation. We have known how to measure associations for a long time, but most econometric models are associational. The gap between the two arises from confounding.
+Suppose we find that people who participate in a 401(k) plan have more assets than those who don’t. Most econometric models tell us about associations of this kind. How much of the difference can we attribute to participation?
 
 ## Confounders
 
@@ -59,7 +59,7 @@ hidespines!(ax)
 fig
 ```
 
-A concrete example: income and age may both drive 401(k) participation and assets. To identify the causal effect of participation on assets, we need to control for income and age.
+Take two people of the same age with the same income. In the graph below age and income affect both participation and assets. To identify the effect of participation on assets we need to control for both.
 
 ```{julia}
 #| label: dag1-2
@@ -94,7 +94,7 @@ hidespines!(ax)
 fig
 ```
 
-Another example: prenatal care and maternal age may affect both smoking and birth weight. Even if smoking has no causal effect on birth weight, it will appear to because of these shared causes.
+Similarly suppose prenatal care and the mother’s age affect both smoking and birth weight. We could find a difference in mean birth weight between smokers and nonsmokers even if smoking had no effect.
 
 ```{julia}
 #| label: dag1-3
@@ -187,7 +187,7 @@ essential. Under random assignment with a common treatment probability, both arm
 
 $$ \hat{\tau}_{ATT} = \bar Y_1 - \bar Y_0 $$ {#eq-identification-11}
 
-But in observational studies, most cases we cannot assume unconfoundedness. What can we do to justify unconfoundedness better?
+With observational data we often have little reason to assume unconfoundedness. What variables would we have to condition on to make the assumption plausible?
 
 ## Unconfoundedness and Overlap
 
@@ -195,7 +195,7 @@ Weaker Assumptions: Unconfoundedness in mean form, stated for both potential out
 
 Within each subgroup of $X=x$, the mean of each potential outcome does not depend on $W$. That is enough for mean estimands, the ATE, ATT and CATE. It is weaker than ignorability in the sense of Rosenbaum and Rubin [-@rosenbaum-rubin-1983], $(Y(0), Y(1)) \perp W \mid X$, which is sufficient for quantile treatment effects. For a marginal QTE it suffices that $Y(d) \perp W \mid X$ separately for each arm $d$. We can then standardize each arm’s conditional CDF over the same target covariate distribution and take its quantiles. Conditional means alone do not determine those CDFs. With the overlap assumption, we ensure there is a comparable control unit for each treated unit.
 
-However, these two criteria are often contradictory: we may need more covariates to satisfy conditional independence; meanwhile, if the dimension of covariates goes high, then it's likely in some partition we don't have control units.
+Say we divide the sample into age groups and then by income. We may need both variables for conditional independence. But we may end up with cells in which everybody participates. Who would we use for comparison in these cells?
 
 We need four assumptions for identification:
 
@@ -208,7 +208,7 @@ The last two together are SUTVA, the stable unit treatment value assumption [@ru
 
 ## Observational Data Flowchart
 
-In observational studies, I summarise the decision what method to use for identification of causal effect:
+How do we decide which method to use with observational data?
 
 ```{mermaid}
 %%| fig-width: 6.5
@@ -237,4 +237,4 @@ flowchart LR
 
 A causal effect compares two potential outcomes, $Y(1)$ and $Y(0)$, and we only ever see one of them. So we target averages, the ATE, ATT and ATU, and identification means writing them in terms of observed data. Under unconfoundedness given the covariates $X$ and overlap, the ATT equals the treated mean minus the control mean adjusted to the covariate distribution of the treated. Two more conditions, no interference and consistency, make the observed outcome equal to the right potential outcome.
 
-When unconfoundedness is not credible, other designs replace it with their own assumptions: parallel trends for DiD, a factor structure for synthetic control, continuity at a cutoff for regression discontinuity, and a relevant and excludable instrument for IV. The flowchart maps these choices, and the rest of the book develops each one.
+Suppose we doubt unconfoundedness. Can we assume parallel trends? We could then use DiD. For synthetic control we consider a factor model. For regression discontinuity we assume continuity at the cutoff. For IV we need a relevant, exogenous instrument and an exclusion restriction. We will discuss each choice in the diagram.
